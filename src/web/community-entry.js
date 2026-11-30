@@ -1,8 +1,7 @@
 import { initPlatformAccount, openSignIn } from './platform-account.js';
 import { openEditor } from './platform-editor.js';
 import { renderDeveloperPage, initDeveloperPage } from './developer-page.js';
-import { initCommunityPage, openPlay, createPlay, modal } from './community-ui.js';
-import { openPlayShare } from './play-share-dialog.js';
+import { initCommunityPage, handlePlayCardClick, createPlay } from './community-ui.js';
 import { copyInstallLink } from './browser-compatibility.js';
 import { initGettingStarted } from './getting-started.js';
 window.SugarDevelopers = { render: renderDeveloperPage, init: initDeveloperPage };
@@ -14,12 +13,7 @@ document.addEventListener('error', event => {
   image.replaceWith(placeholder);
 }, true);
 document.addEventListener('click', event => {
-  const code = event.target.closest('[data-download-code]');
-  if (code) { event.preventDefault(); event.stopPropagation(); void navigator.clipboard.writeText(code.dataset.downloadCode).then(() => { code.textContent = 'Copied'; setTimeout(() => { if (code.isConnected) code.textContent = code.dataset.downloadCode; }, 1500); }).catch(() => { code.textContent = code.dataset.downloadCode; }); return; }
-  const share = event.target.closest('[data-card-share]');
-  if (share) { openPlayShare(JSON.parse(share.dataset.cardShare), modal); return; }
-  const play = event.target.closest('[data-play-id]');
-  if (play) void openPlay(play.dataset.playId);
+  handlePlayCardClick(event);
   const link = event.target.closest('[data-copy-install-link][data-link-play]');
   if (link) void copyInstallLink(link);
   if (event.target.closest('[data-create-play]')) createPlay();

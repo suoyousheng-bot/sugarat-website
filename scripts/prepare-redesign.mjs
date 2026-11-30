@@ -31,6 +31,7 @@ export async function prepareRedesign(archive, assets) {
     .replace('/edition-intake.js?v=28', '/edition-intake.js?v=29')
     .replace('</body>', supportLauncher + '\n</body>');
   await writeFile(join(root, 'index.html'), html);
+  await copyFile(new URL('../redesign-input/play-bubbles.js', import.meta.url), join(root, 'play-bubbles.js'));
   await copyFile(new URL('../public/heart-shop.js', import.meta.url), join(root, 'heart-shop.js'));
   const corsageScriptPath = join(root, 'digital-corsage/corsage.js');
   const corsageScript = await readFile(corsageScriptPath, 'utf8');

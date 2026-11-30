@@ -27,6 +27,26 @@ export function modal(content, className = '', labels = {}) {
   dialog.addEventListener('close', () => { dialog.remove(); focused?.isConnected && focused.focus(); }, { once: true });
   dialog.showModal(); return dialog;
 }
+export function handlePlayCardClick(event) {
+  const code = event.target.closest('[data-download-code]');
+  if (code) {
+    event.preventDefault();
+    event.stopPropagation();
+    void navigator.clipboard?.writeText(code.dataset.downloadCode).then(() => {
+      code.textContent = 'Copied';
+      setTimeout(() => { if (code.isConnected) code.textContent = code.dataset.downloadCode; }, 1500);
+    }).catch(() => { code.textContent = code.dataset.downloadCode; });
+    return;
+  }
+  const share = event.target.closest('[data-card-share]');
+  if (share) {
+    openPlayShare(JSON.parse(share.dataset.cardShare), modal);
+    return;
+  }
+  const play = event.target.closest('[data-play-id]');
+  if (play) void openPlay(play.dataset.playId);
+}
+
 export function createPlay({ developerToolsUrl = '/#/community?section=ide-download' } = {}) {
   const dialog = modal(`<div class="live-dialog-body"><p class="dev-eyebrow">MAKE SOMETHING YOURS</p><h2>Create a new play.</h2><p>Choose how you want to build for the Sugarat round badge.</p><p><button class="dev-button dev-dark" data-upload-play>Upload an existing firmware BIN</button></p><div class="live-create-options"><a class="live-create-option" href="/#/community?section=ide-download"><h3>Build with Sugarat IDE</h3><p>An integrated Agent, hardware tools and device development workflow.</p><span>View developer tools</span></a><button class="live-create-option" data-agent-choice><h3>Build with another Agent</h3><p>Copy the development prompt into Codex, Claude Code or your favourite tool.</p><span>Copy development prompt ⧉</span></button></div><p data-copy-result role="status"></p><textarea class="dev-manual-copy" aria-label="Development prompt" readonly hidden></textarea></div>`);
   dialog.querySelector('.live-create-option[href]').href = developerToolsUrl;
