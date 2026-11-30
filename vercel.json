@@ -1,0 +1,87 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build:vercel",
+  "installCommand": "npm ci",
+  "outputDirectory": "dist/vercel-public",
+  "cleanUrls": false,
+  "redirects": [
+    {
+      "source": "/playground/getting-started.html",
+      "destination": "/#/my-device/guide",
+      "permanent": false
+    },
+    {
+      "source": "/sources/sugarat/:path*",
+      "destination": "https://github.com/suoyousheng-bot/sugarat-sdgoods/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/sources/upstream-platform",
+      "destination": "https://github.com/SDGOODS/SDGOODS-ESP32S3",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/downloads/desktop.json",
+      "destination": "https://raw.githubusercontent.com/suoyousheng-bot/sugarat-releases/refs/heads/main/downloads/desktop.json"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__sugarat_route=:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/firmware/radio-demo/:file(LICENSE|NOTICE|LICENSING\\.md|TRADEMARK\\.md)",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment"
+        }
+      ]
+    },
+    {
+      "source": "/downloads/play-notices/:file",
+      "headers": [
+        { "key": "Content-Disposition", "value": "attachment" },
+        { "key": "Content-Type", "value": "text/markdown; charset=utf-8" }
+      ]
+    },
+    {
+      "source": "/downloads/desktop.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60, must-revalidate"
+        },
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "serial=(self), camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ]
+}

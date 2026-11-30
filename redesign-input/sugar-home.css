@@ -1,0 +1,278 @@
+/* The mast, the space it occupies, and offsets for other sticky elements share
+   the same dimensions so a hash link never lands behind the menu. */
+:root {
+  --sugar-frame: clamp(12px, 1.8vw, 32px);
+  --sugar-mast-gap: 12px;
+  --sugar-mast-h: 70px;
+  --sugar-sticky-inset: calc(var(--sugar-mast-gap) * 2 + var(--sugar-mast-h) + 8px);
+}
+html { scroll-padding-top: var(--sugar-sticky-inset); }
+#header.sa-mast, body .cs-mast, body .pg-header {
+  position: sticky;
+  z-index: 40;
+  top: var(--sugar-mast-gap);
+  inset-inline: auto;
+  margin: var(--sugar-mast-gap) var(--sugar-frame);
+  width: auto;
+  height: var(--sugar-mast-h);
+  min-height: var(--sugar-mast-h);
+  padding-inline: clamp(16px, 2vw, 38px);
+  border: 1px solid rgb(63 53 47 / .1);
+  border-radius: 19px;
+  color: #242223;
+  background: rgb(248 246 241 / .96);
+  transition: background-color .22s ease, box-shadow .22s ease;
+}
+@supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  #header.sa-mast, body .cs-mast, body .pg-header {
+    background-color: rgb(248 246 241 / .87);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+#header.sa-mast.sg-scrolled, .cs-mast.sg-scrolled, .pg-header.sg-scrolled {
+  background-color: rgb(248 246 241 / .94);
+  box-shadow: 0 4px 20px rgb(45 32 24 / .08);
+}
+#header .sa-mark, .cs-mast .cs-mark, .pg-header .pg-wordmark {
+  width: clamp(95px, 8.6vw, 132px);
+}
+#header .sa-primary, .cs-mast nav, .pg-header nav { gap: clamp(12px, 1.8vw, 33px); }
+#header .sa-primary a, .cs-mast nav a, .pg-header nav a {
+  position: relative;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#header .sa-primary a[aria-current], .cs-mast nav a[aria-current], .pg-header nav a[aria-current] { text-decoration: none; }
+#header .sa-primary a::after, .cs-mast nav a::after, .pg-header nav a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 6px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .2s ease;
+}
+#header .sa-primary a:is(:hover,:focus-visible,[aria-current="page"])::after,
+.cs-mast nav a:is(:hover,:focus-visible,[aria-current="page"])::after,
+.pg-header nav a:is(:hover,:focus-visible,[aria-current="page"])::after { transform: scaleX(1); }
+#header .sa-tools, .sg-branch-tools {
+  display: flex;
+  justify-self: end;
+  align-items: center;
+  gap: clamp(1px, .35vw, 8px);
+}
+#header .hn-utility, .sg-branch-tools button {
+  display: inline-grid;
+  place-content: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+#header .hn-utility svg, .sg-branch-tools button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#header .hn-utility:is(:hover,:focus-visible), .sg-branch-tools button:is(:hover,:focus-visible) { background: #dfded7; color: #282428; }
+#header .hn-utility:hover svg { color: inherit; }
+#header :focus-visible, .cs-mast :focus-visible, .pg-header :focus-visible { outline: 2px solid #6b3152; outline-offset: 1px; }
+#header #bag-count { background: #66394f; color: #fff; right: -2px; top: 0; }
+.sg-branch-tools a { color: inherit; }
+#menu-dialog, #search-dialog, #sg-branch-menu {
+  border: 1px solid #d8d3cb;
+  border-radius: 22px;
+  color: #242223;
+  background: #f8f6f1;
+  box-shadow: 0 20px 72px rgb(29 24 26 / .16);
+  overscroll-behavior: contain;
+}
+#menu-dialog, #sg-branch-menu {
+  margin: calc(var(--sugar-mast-gap) + 1px) var(--sugar-frame) auto auto;
+  max-height: calc(100dvh - 2 * var(--sugar-mast-gap));
+  width: min(750px, calc(100% - 2 * var(--sugar-frame)));
+  box-sizing: border-box;
+  padding: clamp(22px, 3vw, 46px);
+}
+#menu-dialog::backdrop, #search-dialog::backdrop, #sg-branch-menu::backdrop {
+  background: rgb(29 24 26 / .38);
+}
+html:has(:is(#menu-dialog,#search-dialog,#sg-branch-menu)[open]) { overflow: hidden; }
+#menu-dialog .sa-modal-title, #sg-branch-menu .sa-modal-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin: 0 0 1.35rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #d8d3cb;
+}
+#menu-dialog .sa-modal-title img, #sg-branch-menu .sa-modal-title img { width: 106px; height:auto; }
+#menu-dialog .sa-modal-title button, #sg-branch-menu .sa-modal-title button {
+  color: inherit;
+  display: grid;
+  place-content: center;
+  border:1px solid #d6d2cb;
+  background:transparent;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  font: 400 1.6rem/1 var(--sa-sans);
+}
+#menu-dialog .sa-menu-grid a, #sg-branch-menu .sg-branch-links a {
+  width: fit-content;
+  display:flex;
+  align-items:center;
+  min-height: 40px;
+  padding:4px 0;
+  color: inherit;
+  text-decoration: none;
+}
+#menu-dialog .sa-menu-grid a:is(:hover,:focus-visible), #sg-branch-menu a:is(:hover,:focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.sg-branch-links { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:4px 18px; }
+@media (max-width: 1120px) {
+  #header.sa-mast, body .cs-mast, body .pg-header { grid-template-columns:auto minmax(0,1fr); }
+  #header .sa-primary, body .cs-mast nav, body .pg-header nav { display:none; }
+}
+@media (max-width: 800px) {
+  :root { --sugar-mast-gap:8px; --sugar-mast-h:58px; }
+  #header.sa-mast, body .cs-mast, body .pg-header {border-radius:16px; padding-inline:clamp(9px, 2.4vw, 22px);}
+  #header .sa-mark, .cs-mast .cs-mark, .pg-header .pg-wordmark {width:clamp(80px,20vw,112px);}
+  #header .hn-utility, .sg-branch-tools button {width:40px;}
+  #header .sa-tools, .sg-branch-tools {gap:2px;}
+  #header .hn-corsage, .sg-branch-tools a { margin-inline-end: .3rem; }
+  .hn-bottom { z-index: 42; background:rgb(248 246 241 / .97); }
+  #menu-dialog .sa-menu-grid a, #sg-branch-menu .sg-branch-links a { min-height:44px; }
+}
+@media (max-width: 389px) { #header .hn-corsage {display:none;} }
+
+/* Images are the original v30 portraits. Keep badges in frame as the images
+   stretch from the edge of the window to the mast. */
+#main:has(> .fh) {
+  margin-top: calc(0px - var(--sugar-mast-h) - 2 * var(--sugar-mast-gap));
+}
+.fh-cover {
+  --spread-height: clamp(630px, min(60vw, 100svh), 1080px);
+  background: #f2eee8;
+}
+.fh-cover::after {
+  background: linear-gradient(0deg, rgb(18 11 17 / .85), rgb(18 11 17 / .56) 26%, transparent 62%);
+}
+.fh-cover .fh-copy { padding-block: clamp(35px, 4.2vw, 82px); padding-inline: max(var(--sugar-frame), 4vw); }
+.fh .fh-solid, .fh .fh-dark-action, .fh-print-edit {
+  border-radius: 100px;
+  padding-inline: 1.35em;
+}
+.fh .fh-wardrobe-piece:focus-visible, .fh .fh-plate:focus-visible { outline-offset: 4px; }
+.fh .fh-plate-art, .fh .fh-piece-photo { border-radius: 4px; }
+.fh .fh-proof { box-shadow: 0 6px 16px rgb(0 0 0 / .16); }
+/* Adjacent sections meet on the same paper color. The contact print crosses
+   the edge of the darkroom just as a loose print would on a worktable. */
+.fh {
+  --cover-paper: #f2eee8;
+  --wing-paper: #e8ecdd;
+  --ribbon-paper: #f3e5df;
+  --album-paper: #eee8e0;
+  --darkroom-ink: #35282e;
+  --editorial-gutter: max(var(--edge), calc((100% - 1560px) / 2));
+}
+.fh .fh-cover { background: var(--cover-paper); }
+.fh .fh-studies {
+  background: linear-gradient(180deg, var(--cover-paper), var(--wing-paper) 86%);
+  padding-bottom: clamp(16px, 2.7vw, 48px);
+}
+.fh .fh-print-sheet {
+  background: transparent;
+  border-block: 1px solid #bdc5b5;
+  padding-inline: 0;
+}
+.fh .fh-wardrobe, .fh .fh-corsage, .fh .fh-journal, .fh .fh-notes {
+  max-width: none;
+  padding-inline: var(--editorial-gutter);
+}
+.fh .fh-wardrobe {
+  background: linear-gradient(180deg, var(--wing-paper), var(--ribbon-paper) 88%);
+  padding-top: clamp(30px, 4.2vw, 78px);
+  padding-bottom: clamp(36px, 5.8vw, 104px);
+}
+.fh .fh-corsage {
+  --fh-focus: var(--sa-accent);
+  align-items: center;
+  column-gap: clamp(24px, 5vw, 82px);
+  background: linear-gradient(180deg, var(--ribbon-paper) 15%, var(--album-paper));
+  color: #4a303a;
+}
+.fh-corsage-photo { align-self: center; }
+.fh .fh-corsage-copy { padding: clamp(20px, 3vw, 54px) 0; }
+.fh .fh-journal {
+  background: var(--album-paper);
+  padding-top: clamp(38px, 5.6vw, 96px);
+  padding-bottom: clamp(22px, 3vw, 52px);
+}
+.fh .fh-journal-bar { border-top: 0; }
+.fh .fh-darkroom {
+  --print-edge: clamp(46px, 5.2vw, 86px);
+  background: linear-gradient(to bottom, var(--album-paper) var(--print-edge), var(--darkroom-ink) var(--print-edge));
+  overflow: visible;
+  padding-top: var(--print-edge);
+  padding-bottom: clamp(24px, 3vw, 60px);
+}
+.fh .fh-darkroom-text { padding-top: clamp(24px, 2.8vw, 48px); }
+.fh .fh-proof { margin-top: calc(-1 * var(--print-edge)); }
+@media (min-width: 721px) {
+  .fh .fh-proof { align-self: start; }
+}
+.fh .fh-notes {
+  --fh-focus: var(--sa-paper);
+  background: linear-gradient(180deg, var(--darkroom-ink), var(--sa-ink));
+  color: var(--sa-paper);
+  padding-top: clamp(32px, 4.3vw, 74px);
+  padding-bottom: clamp(32px, 4.3vw, 74px);
+}
+@media (max-width: 650px) {
+  .fh .fh-corsage-photo { margin-left: calc(0px - var(--edge)); }
+  .fh .fh-corsage-copy { padding: 24px 0 0; }
+}
+@media (max-width: 720px) {
+  .fh .fh-darkroom { gap: 22px; }
+  .fh .fh-darkroom-text { padding-top: 0; }
+  .fh .fh-proof { margin-top: calc(-.62 * var(--print-edge)); }
+}
+@media (max-width: 720px) {
+  .fh-cover {
+    grid-template-rows: clamp(305px, min(99vw,60svh), 515px) auto;
+    color: #282227;
+    --fh-focus: #713e55;
+  }
+  .fh-cover .fh-copy { padding: 22px var(--edge) 28px; }
+  .fh-cover .fh-running { color: #56444c; }
+  .fh-cover .fh-solid { color: #fffaf4; background:#332930; }
+  .fh-cover .fh-solid:hover { background:#513b48; }
+  .fh-cover .fh-intro { max-width:40ch; }
+  .fh-cover .fh-copy h1 {margin-top:.14em;}
+}
+@media (prefers-reduced-motion:reduce) {
+  #header.sa-mast, body .cs-mast, body .pg-header, #header .sa-primary a::after,
+  .cs-mast nav a::after, .pg-header nav a::after { transition:none; }
+}
+
+@media (min-width: 801px) {
+  .he-display, .md-plate, .hp-bench, .bs-preview-area, .editor-preview, .hs-board {
+    top: var(--sugar-sticky-inset);
+  }
+}
+.cs-preview-side:not(:has(#cs-proof-size[aria-expanded="true"])) {
+  top: var(--sugar-sticky-inset);
+}

@@ -1,0 +1,48 @@
+.pg-projects [hidden] { display:none !important }
+.pg-projects {overflow-wrap:anywhere}
+.project-tabs {flex-wrap:wrap;gap:8px 24px}
+.pg-projects :is(#browse,#submit) {scroll-margin-top:6rem}
+.project-filters {display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0 1.3rem}
+.project-filters a {padding:.55rem .9rem;border:1px solid var(--edge);border-radius:1.5rem;color:var(--ink);font-size:.95rem;text-decoration:none;min-height:42px;display:inline-flex;align-items:center}
+.project-filters a[aria-current="true"] {background:var(--ink);color:var(--paper)}
+.featured-work {display:flex;align-items:center;gap:1rem;width:fit-content;max-width:100%;margin:0 0 1.45rem;text-decoration:none;color:inherit}
+.featured-work img {width:5.5rem;height:5.5rem;object-fit:cover}
+.featured-work>span {display:grid;gap:.12rem}
+.featured-work small {font-size:.83rem;color:var(--soft-ink)}
+.featured-work strong {font-family:var(--sa-serif,Georgia,serif);font-weight:400;font-size:1.6rem}
+.featured-work span span {font-size:.94rem;text-decoration:underline;text-underline-offset:.18em}
+.pg-projects .public-project {align-items:start}
+.card-with-cover .project-info {display:grid;grid-template-columns:clamp(85px,12vw,165px) 1fr;gap:clamp(.9rem,2vw,2rem)}
+.project-photo {display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
+.project-entries-cover {display:block;aspect-ratio:4/3;object-fit:cover;width:100%;height:auto;background:var(--field)}
+.project-title-link,.project-detail a {color:inherit;text-underline-offset:.2em}
+.project-title-link {text-decoration-thickness:1px}
+.pg-projects .project-meta {font-size:.85rem;text-transform:none;letter-spacing:0;gap:.6rem 1rem}
+.project-byline {margin:.35rem 0 !important}
+.project-owner-note,.project-fields small,.cover-note,.project-detail .detail-byline,.project-credits {font-size:.875rem;color:var(--soft-ink);line-height:1.5}
+.project-fields .cover-note {margin:-.7rem 0 0}
+.credit-fields>div {display:grid;gap:.8rem;margin-top:.8rem}
+.credit-fields summary {cursor:pointer}
+.sharing-options {border:0;margin:0;padding:0;min-width:0}
+.sharing-options legend {font-size:1rem;font-weight:600;margin-bottom:.45rem}
+.project-fields .sharing-options label {display:flex;align-items:center;gap:.6rem;min-height:38px;font-size:1rem}
+.project-fields .sharing-options input {width:1.15rem;height:1.15rem;margin:0}
+.project-cover-preview {display:flex;align-items:center;gap:1rem}
+.project-cover-preview img {height:90px;width:115px;object-fit:cover}
+.project-fields .credit-fields,.sharing-options {border-top:1px solid var(--edge);padding-top:1rem}
+.wish-context {padding:.85rem 0;margin:0 0 1.25rem;border-block:1px solid var(--edge)}
+.wish-context a {color:inherit;text-underline-offset:.2em}
+.project-detail {padding:clamp(2rem,6vw,5.5rem) 0;min-height:45vh}
+.project-detail h1 {font-size:clamp(2.6rem,6.2vw,6rem);line-height:.98;letter-spacing:-.055em;font-weight:400;margin:.8rem 0}
+.project-detail h2 {font-size:clamp(1.35rem,2vw,1.85rem);font-weight:500;letter-spacing:-.025em;margin:1.6rem 0 .7rem}
+.detail-hero {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1.3rem,4vw,4.2rem);align-items:start;margin:2rem 0}
+.detail-hero.single {grid-template-columns:minmax(0,53rem)}
+.project-detail .detail-description {font-size:clamp(1rem,1.4vw,1.2rem);line-height:1.5;white-space:pre-line;margin:1.3rem 0;max-width:65ch}
+.detail-hero figure {margin:0}.detail-hero .project-links {margin:1.2rem 0}
+.detail-credit {display:flex;gap:1rem;margin:.35rem 0}.detail-credit dt {color:var(--soft-ink)}.detail-credit dd {margin:0}
+.project-owner-note {margin:.9rem 0 0}
+.project-wish-back {margin-top:1.1rem}
+@media(max-width:700px){.detail-hero {grid-template-columns:1fr}.detail-hero figure {max-width:42rem}.project-fields .sharing-options label {min-height:44px}}
+.project-link-feedback {display:block;margin:.35rem 0 .65rem;color:var(--soft-ink);font-size:.94rem}
+.project-link-feedback:empty {display:none}
+.project-link-feedback input {display:block;padding:.5rem;width:100%;max-width:35rem;font-size:1rem;color:var(--ink)}

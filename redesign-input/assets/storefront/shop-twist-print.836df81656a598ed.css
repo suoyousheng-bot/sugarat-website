@@ -1,0 +1,63 @@
+/* The spot outlines come directly from the two-tone 11.17 mold and the original
+   Twist photograph. One continuous repeat runs behind the object and its options. */
+.hs-shop .hs-set {
+  position:relative;
+  isolation:isolate;
+  --print-repeat:clamp(1260px,123vw,1935px);
+  --print-ink:color-mix(in srgb,var(--twist-detail,#b88dc4) 64%,#5c4053);
+  --print-full:color-mix(in srgb,var(--print-ink) 37%,transparent);
+  --print-soft:color-mix(in srgb,var(--print-ink) 20%,transparent);
+  --print-quiet:color-mix(in srgb,var(--print-ink) 12%,transparent);
+}
+/* Preserve the original content width on large displays, while the print goes
+   to both edges. This sizing also avoids horizontally scrolling a scrollbar. */
+@media(min-width:1700px) {
+  .hs-shop .hs-set {max-width:none;padding-inline:calc((100% - 1700px) / 2 + var(--hs-pad));}
+}
+.hs-shop .hs-set::before,
+.hs-inspect-dialog .hs-set-picture::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(107deg,var(--print-full) 0%,var(--print-soft) 24%,var(--print-full) 52%,var(--print-quiet) 71%,var(--print-quiet) 92%,var(--print-soft));
+  --cloud-tile:url('/assets/storefront/cad-cloud-print.c3253d8b34b905ed.svg');
+  -webkit-mask:var(--cloud-tile) -2.6rem -2.25rem / var(--print-repeat) auto repeat;
+  mask:var(--cloud-tile) -2.6rem -2.25rem / var(--print-repeat) auto repeat;
+}
+@supports(mask-composite:intersect) {
+  .hs-shop .hs-set::before {
+    mask-image:var(--cloud-tile),linear-gradient(to bottom,#000 0%,#000 88%,transparent);
+    mask-repeat:repeat,no-repeat;
+    mask-size:var(--print-repeat) auto,100% 100%;
+    mask-position:-2.6rem -2.25rem,0 0;
+    mask-composite:intersect;
+  }
+}
+.hs-shop .hs-ambient {display:none;}
+.hs-inspect-dialog .hs-set-picture::before {
+  background:radial-gradient(ellipse at center,var(--print-quiet) 8%,var(--print-soft) 42%,var(--print-full) 94%);
+}
+@media(max-width:760px) {
+  .hs-shop .hs-set {--print-repeat:clamp(915px,255vw,1305px);}
+  .hs-shop .hs-set::before {
+    background:linear-gradient(to bottom,var(--print-soft),var(--print-full) 28%,var(--print-soft) 47%,var(--print-quiet) 65%,var(--print-quiet));
+  }
+}
+@media(forced-colors:active) {
+  .hs-shop .hs-set::before,.hs-inspect-dialog .hs-set-picture::before {display:none;}
+}
+
+/* All six fitted photographs share a camera angle: their cord hole sits at
+   (765, 217) and their screen at (590, 499) in the original 1180 × 1040 frame. */
+.hs-set-print img,
+.sw-gallery .sw-piece[href^="#/product/twist"] img,
+.bc-shell-product .bc-gallery img[src*="/assets/twist/"]:not([src$="twist-shell-only.webp"]) {
+  rotate:-31.8deg;
+}
+.sw-gallery .sw-piece[href^="#/product/twist"] { --sw-angle:0deg; }
+.bc-shell-product .bc-gallery img[src*="/assets/twist/"]:not([src$="twist-shell-only.webp"]) {
+  -webkit-mask:url('/assets/twist/silhouette.svg') center / contain no-repeat;
+  mask:url('/assets/twist/silhouette.svg') center / contain no-repeat;
+}

@@ -1,0 +1,227 @@
+.dc-guide {
+  background: var(--navy, #102f53);
+  color: #fbf8ee;
+  font-family: var(--sa-sans);
+  scroll-margin-top: 5rem;
+}
+
+.dc-guide .dc-guide__inner {
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: clamp(3rem, 6vw, 6.25rem) var(--edge, 4.4vw);
+}
+
+.dc-guide .dc-guide__intro {
+  margin-bottom: clamp(1.8rem, 3.5vw, 3.5rem);
+}
+
+.dc-guide h2, .dc-guide h3, .dc-guide p, .dc-guide ol {
+  margin: 0;
+}
+
+.dc-guide .dc-guide__label {
+  font-size: .82rem;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  font-weight: 650;
+  line-height: 1.4;
+  margin-block-end: .6rem;
+}
+
+.dc-guide h2 {
+  color: inherit;
+  font-family: var(--display, sans-serif);
+  font-size: clamp(3.25rem, 6.3vw, 6.6rem);
+  font-weight: 620;
+  letter-spacing: -.045em;
+  line-height: .96;
+}
+
+.dc-guide .dc-guide__spread {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(1.7rem, 6vw, 6rem);
+  align-items: start;
+}
+
+.dc-guide .dc-guide__sample {
+  margin: 0;
+  max-width: 33.5rem;
+}
+
+.dc-guide .dc-guide__detail {
+  aspect-ratio: 1.12;
+  overflow: hidden;
+}
+
+.dc-guide .dc-guide__detail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.32);
+  transform-origin: 73% 48%;
+}
+
+.dc-guide .dc-guide__sample figcaption {
+  max-width: 30rem;
+  margin-top: .75rem;
+  color: #d4e1e9;
+  font-size: .9375rem;
+  line-height: 1.45;
+}
+
+.dc-guide .dc-guide__sample figcaption a {
+  display: table;
+  margin-top: .36rem;
+}
+
+.dc-guide .dc-guide__sample a,
+.dc-guide .dc-guide__send p a {
+  color: inherit;
+  text-underline-offset: .2em;
+}
+
+.dc-guide .dc-guide__materials {
+  margin-bottom: clamp(1.35rem, 2.5vw, 2.65rem);
+}
+
+.dc-guide .dc-guide__materials h3 {
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.35;
+  margin-block-end: .42rem;
+}
+
+.dc-guide .dc-guide__materials p,
+.dc-guide .dc-guide__steps p,
+.dc-guide .dc-guide__film p {
+  color: #e2e7e7;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.dc-guide .dc-guide__steps {
+  padding: 0;
+  list-style: none;
+}
+
+.dc-guide .dc-guide__steps li {
+  display: grid;
+  grid-template-columns: clamp(1.35rem, 2.5vw, 2.5rem) minmax(0, 1fr);
+  gap: .45rem clamp(.65rem,1.2vw,1.3rem);
+  border-top: 1px solid #7990a2;
+  padding-block: clamp(1rem, 1.6vw, 1.65rem);
+}
+
+.dc-guide .dc-guide__step-number {
+  grid-row: span 2;
+  color: #cbdfe9;
+  font-family: var(--display, sans-serif);
+  font-size: clamp(1.65rem, 2.55vw, 2.75rem);
+  line-height: 1.06;
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-guide .dc-guide__steps h3 {
+  color: inherit;
+  margin: 0;
+  font-family: var(--display, sans-serif);
+  font-size: clamp(1.65rem,2.55vw,2.75rem);
+  letter-spacing: -.025em;
+  line-height: 1.06;
+  font-weight: 600;
+}
+
+.dc-guide .dc-guide__steps p {
+  max-width: 38rem;
+}
+
+.dc-guide .dc-guide__steps a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.dc-guide .dc-guide__film {
+  border-top: 1px solid #7792a6;
+  display: grid;
+  grid-template-columns: minmax(0,1.35fr) minmax(13rem,.65fr);
+  gap: clamp(1.5rem,4vw,4rem);
+  align-items: center;
+  margin-top: clamp(2.4rem,4.5vw,4.75rem);
+  padding-top: clamp(1.7rem,3vw,2.8rem);
+}
+
+.dc-guide .dc-guide__film h3 {
+  color: inherit;
+  font-family: var(--display, sans-serif);
+  font-size: clamp(2.15rem,4vw,4rem);
+  font-weight: 600;
+  letter-spacing: -.03em;
+  line-height: 1.02;
+  margin-bottom: .55rem;
+}
+
+.dc-guide .dc-guide__film p {
+  max-width: 36rem;
+}
+
+.dc-guide .dc-guide__send {
+  justify-self: end;
+  width: min(100%, 17rem);
+}
+
+.dc-guide .dc-guide__send .dc-guide__send-link {
+  background: #fbf8ee;
+  color: #102f53;
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  padding: .7rem 1.25rem;
+  border: 1px solid #fbf8ee;
+  border-radius: 99rem;
+  text-decoration: none;
+  font-family: inherit;
+  font-weight: 650;
+  line-height: 1.15;
+  transition: background-color .16s, color .16s;
+}
+
+.dc-guide .dc-guide__send .dc-guide__send-link:hover {
+  background: transparent;
+  color: #fbf8ee;
+}
+
+.dc-guide a:focus-visible {
+  outline: 3px solid #fad4e2;
+  outline-offset: .25rem;
+}
+
+.dc-guide .dc-guide__send p {
+  font-size: .875rem;
+  margin-top: .65rem;
+}
+
+@media (max-width: 48rem) {
+  .dc-guide .dc-guide__spread {
+    grid-template-columns: 1fr;
+  }
+
+  .dc-guide .dc-guide__sample {
+    width: min(100%, 28rem);
+  }
+}
+
+@media (max-width: 35rem) {
+  .dc-guide .dc-guide__film {
+    grid-template-columns: 1fr;
+  }
+
+  .dc-guide .dc-guide__send {
+    width: auto;
+    justify-self: start;
+  }
+}

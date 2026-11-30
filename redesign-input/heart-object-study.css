@@ -1,0 +1,117 @@
+.ho-study {
+  --ho-ink: #14171d;
+  --ho-muted: #525965;
+  --ho-line: #d2d5d9;
+  display: grid;
+  grid-template-columns: minmax(0, .74fr) minmax(0, 1.25fr);
+  gap: clamp(32px, 6vw, 116px);
+  align-items: center;
+  box-sizing: border-box;
+  padding: clamp(46px, 5.5vw, 106px) var(--heart-edge, clamp(20px, 3.3vw, 62px));
+  background: #f8f8f6;
+  border-block: 1px solid #dbddde;
+  color: var(--ho-ink);
+  font-family: var(--sa-sans);
+}
+.ho-intro .ho-label {
+  color: #2441a8;
+  text-transform: uppercase;
+  letter-spacing: .095em;
+  font-size: .8rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.ho-study .ho-intro h2 {
+  font: 400 clamp(44px, 5vw, 96px)/.97 var(--sa-sans);
+  color: var(--ho-ink);
+  letter-spacing: -.065em;
+  margin: 14px 0 18px;
+}
+.ho-description {
+  max-width: 37ch;
+  color: #363c46;
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  line-height: 1.46;
+}
+.ho-resources {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(100%, 370px);
+  margin-top: clamp(23px, 2.3vw, 40px);
+  border-top: 1px solid var(--ho-line);
+}
+.ho-resources a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ho-line);
+  font-size: 1rem;
+  color: var(--ho-ink);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: .2em;
+}
+.ho-resources a span, .ho-caption-credit {
+  color: var(--ho-muted);
+  font: 400 .79rem/1.25 var(--sa-mono);
+}
+.ho-resources a:hover {color: #2441a8; text-decoration-color: currentColor}
+.ho-plate {min-width: 0; margin: 0}
+.ho-toolbar {
+  display: flex;
+  align-items: end;
+  gap: clamp(14px, 2.4vw, 42px);
+  margin: 0 0 8px;
+}
+.ho-toolbar button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 9px 0 7px;
+  margin: 0;
+  font: 400 .98rem/1.25 var(--sa-sans);
+  color: var(--ho-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.ho-toolbar button:hover {color: var(--ho-ink)}
+.ho-toolbar button[aria-pressed="true"] {color: #243da9; border-color: currentColor}
+.ho-study :is(button,a):focus-visible {outline: 2px solid #274aca; outline-offset: 3px}
+.ho-art {
+  position: relative;
+  aspect-ratio: 1.95;
+  overflow: hidden;
+  background: #101b28;
+}
+.ho-art img {position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover}
+.ho-art[data-ho-art="1"] img {object-position: center 42%}
+.ho-art[data-ho-art="2"] img {object-position: center 38%}
+.ho-plate figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin: 10px 0 0;
+  font-size: .91rem;
+  line-height: 1.35;
+  color: var(--ho-muted);
+}
+.ho-caption-credit {flex: none}
+@media (max-width: 900px) {
+  .ho-study {grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: 27px}
+  .ho-plate figcaption {display: grid; justify-content: start; gap: 4px}
+}
+@media (max-width: 680px) {
+  .ho-study {grid-template-columns: 1fr; gap: 20px; padding-block: 42px}
+  .ho-intro {display: contents}
+  .ho-intro .ho-label {grid-row: 1}
+  .ho-study .ho-intro h2 {grid-row: 2; margin: -12px 0 -5px}
+  .ho-description {grid-row: 3; max-width: 42ch}
+  .ho-plate {grid-row: 4}
+  .ho-resources {grid-row: 5; margin-top: 1px; width: 100%}
+  .ho-art {aspect-ratio: 1.8}
+}

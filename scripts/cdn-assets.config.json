@@ -1,0 +1,132 @@
+{
+  "cdnBase": "https://dcts99982ui0s.cloudfront.net",
+  "manifestPath": "scripts/cdn-manifest.json",
+  "resolverFile": "cdn-assets.js",
+  "resolverGlobal": "__sugaratCdn",
+  "imageExtensions": [".webp", ".jpg", ".jpeg", ".png", ".gif"],
+
+  "exclude": {
+    "comment": "首轮不迁移：画布绘制/导出、下载原件、字体固件模型 PDF。这些保留在部署产物里，仓库原图不动。",
+    "files": [
+      { "path": "assets/denim-screen.webp", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A01.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A02.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A03.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A04.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A05.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A06.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A07.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A10.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A11.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A12.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A13.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A14.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A18.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A19.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-A20.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-B04.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-B05.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-B18.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-B19.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-B20.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-C01.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-C02.jpg", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/product-C04.webp", "reason": "Digital Corsage wardrobe preview PNG export" },
+      { "path": "assets/beetle-issue/wing-screen.webp", "reason": "studio.js 载入后画布合成并导出 PNG，跨域会污染画布" },
+      { "path": "assets/hardware/desktop-poster-badge.png", "reason": "redesign-preview.js 读取像素生成分享海报 PNG，跨域会污染画布" },
+      { "path": "assets/heart-campaigns/lane-mate-1.webp", "reason": "darkroom-17.js 负片画布导出 PNG，跨域会污染画布" },
+      { "path": "assets/heart-campaigns/lane-mate-3.webp", "reason": "darkroom-17.js 负片画布导出 PNG，跨域会污染画布" },
+      { "path": "assets/heart-campaigns/lane-mate-4.webp", "reason": "darkroom-17.js 负片画布导出 PNG，跨域会污染画布" },
+      { "path": "assets/heart-campaigns/plus-one-1.webp", "reason": "darkroom-17.js 负片画布导出 PNG，跨域会污染画布" },
+      { "path": "assets/heart-campaigns/plus-one-2.webp", "reason": "darkroom-17.js 负片画布导出 PNG，跨域会污染画布" },
+      { "path": "assets/heart-campaigns/plus-one-4.webp", "reason": "darkroom-17.js 负片画布导出 PNG，跨域会污染画布" },
+      { "path": "playground/assets/abilities/vinyl-screen.webp", "reason": "play-covers.js 画布绘制封面，跨域会污染画布" },
+      { "path": "playground/assets/abilities/music-cover.webp", "reason": "play-covers.js 画布绘制封面，跨域会污染画布" },
+      { "path": "assets/beetle-issue/wing-study.png", "reason": "下载原件：工作室打印稿 PNG 下载链接" },
+      { "path": "assets/hardware/35ab7e09905055d1665094524fe1bcbb.jpg", "reason": "three-studio.js 读取像素的贴图，跨域会污染画布" }
+    ],
+    "prefixes": [
+      { "prefix": "digital-corsage/bineu/", "reason": "Digital Corsage archive preview PNG export" },
+      { "prefix": "corsage-media/photo-", "reason": "digital-corsage/corsage.js 载入后画布合成并导出 WebP，跨域会污染画布" },
+      { "prefix": "playground/assets/community/scenes/", "reason": "play-covers.js 画布绘制封面，跨域会污染画布" },
+      { "prefix": "playground/wolf/", "reason": "狼玩偶组件多处画布合成，跨域支持未验证" },
+      { "prefix": "assets/cyanotype-arcade/arcade/art/", "reason": "街机精灵图由画布合成，跨域支持未验证" },
+      { "prefix": "assets/press-room-17/", "reason": "下载原件：新闻室摄影 JPG 下载链接" }
+    ],
+    "suffixes": [
+      { "suffix": ".pdf", "reason": "PDF 不在迁移范围" },
+      { "suffix": ".ttf", "reason": "字体不迁移" },
+      { "suffix": ".woff", "reason": "字体不迁移" },
+      { "suffix": ".otf", "reason": "字体不迁移" },
+      { "suffix": ".bin", "reason": "固件不迁移" },
+      { "suffix": ".glb", "reason": "模型不迁移" },
+      { "suffix": ".gltf", "reason": "模型不迁移" },
+      { "suffix": ".gwf", "reason": "模型不迁移" }
+    ]
+  },
+
+  "dynamicGroups": [
+    {
+      "id": "shop-cutouts",
+      "dir": "assets/shop-cutouts",
+      "reason": "shop-wardrobe.js: '/assets/shop-cutouts/' + id + '.webp'"
+    },
+    {
+      "id": "print-room-17",
+      "dir": "assets/print-room-17",
+      "reason": "print-room-17.js: 模板字符串拼接"
+    },
+    {
+      "id": "edition-home",
+      "dir": "assets/edition-home",
+      "reason": "heart-home.js / home.js: 模板字符串插值"
+    },
+    {
+      "id": "screen-prints",
+      "dir": "playground/assets/screen-prints",
+      "reason": "playground/src/screen-prints.js 与 heart-play.js 动态拼接"
+    },
+    {
+      "id": "developers-guide",
+      "dir": "assets/developers",
+      "includePrefix": "assets/developers/guide-",
+      "reason": "assets/developers/community-app.js: 'assets/developers/guide-' + i + '.webp'"
+    },
+    {
+      "id": "home-thumbnails",
+      "dir": "assets/home-thumbnails",
+      "reason": "heart-home.js: const thumbnails = '/assets/home-thumbnails/'"
+    },
+    {
+      "id": "edition-stories",
+      "dir": "assets/edition-stories",
+      "reason": "edition-stories.js / heart-object-study.js: 前缀常量拼接"
+    },
+    {
+      "id": "edition-community",
+      "dir": "assets/edition-community",
+      "reason": "ecosystem.js: const assets = 'assets/edition-community/'"
+    },
+    {
+      "id": "tidb-edition",
+      "dir": "assets/tidb-edition",
+      "reason": "ecosystem.js: const tidbArt = 'assets/tidb-edition/'"
+    },
+    {
+      "id": "sugarbits-approved",
+      "dir": "assets/sugarbits/approved",
+      "includeSuffix": "/cover.webp",
+      "reason": "heart-play.js / heart-live-stage.js: 前缀常量拼接 cover.webp"
+    },
+    {
+      "id": "beetle-issue",
+      "dir": "assets/beetle-issue",
+      "reason": "heart-home.js: const issue = '/assets/beetle-issue/'"
+    },
+    {
+      "id": "heart-campaigns",
+      "dir": "assets/heart-campaigns",
+      "reason": "heart-home.js / heart-editorial.js: 前缀常量拼接"
+    }
+  ]
+}

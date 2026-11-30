@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Stitch Clock — Sugar At</title>
+  <style>
+    * {box-sizing:border-box}
+    body {min-height:100vh;margin:0;background:#dcdedb;color:#27282c;font-family:Arial,Helvetica,sans-serif;display:grid;align-content:center;justify-items:center}
+    main {width:min(100%,760px);display:grid;justify-items:center;gap:16px;padding:24px}
+    h1, p {margin:0;text-align:center}
+    h1 {font-size:clamp(27px,4vw,54px);line-height:1;letter-spacing:-.055em;font-weight:400}
+    p, a, button {font-size:13px;line-height:1.5}
+    .clock {width:min(51vh,75vw,440px);aspect-ratio:1;max-width:100%}
+    canvas {display:block;width:100%;height:100%;background:#eeebdf;border-radius:50%;box-shadow:1px 2px 0 #b5b5ab,3px 8px 15px #34373726}
+    .controls {display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+    button {border:1px solid #777a78;background:transparent;padding:7px 13px;color:inherit;cursor:pointer;font-family:inherit}
+    button:hover {background:#ecece7}
+    button:focus-visible,a:focus-visible {outline:2px solid #274e70;outline-offset:4px}
+    a {color:inherit;text-underline-offset:3px}
+    .flavor {font:10px/1.3 "Courier New",monospace;letter-spacing:.06em;text-transform:uppercase}
+    .embed main {gap:13px}
+    .embed .standalone {display:none}
+    .embed .clock {width:min(57vh,73vw,415px)}
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="standalone">Stitch Clock</h1>
+    <p class="standalone">A browser clock in running stitch. Try another thread, or keep a moment still.</p>
+    <div class="clock"><canvas id="face" width="600" height="600" role="img" aria-label="Analog clock in running stitch"></canvas></div>
+    <div class="controls">
+      <button type="button" id="thread">Change thread</button>
+      <button type="button" id="pause" aria-pressed="false">Pause clock</button>
+    </div>
+    <p id="sample-state" class="flavor" role="status">Indigo thread · local time</p>
+    <p id="links" class="standalone" hidden><a href="/#/community">Back to the community</a></p>
+  </main>
+  <script>
+    /*
+      Stitch Clock — an original open-source browser example.
+      MIT License
+
+      Copyright (c) 2026 Sugar At
+
+      Permission is hereby granted, free of charge, to any person obtaining a copy
+      of this software and associated documentation files (the "Software"), to deal
+      in the Software without restriction, including without limitation the rights
+      to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+      copies of the Software, and to permit persons to whom the Software is
+      furnished to do so, subject to the following conditions:
+
+      The above copyright notice and this permission notice shall be included in all
+      copies or substantial portions of the Software.
+
+      THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+      IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+      FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+      AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+      LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+      OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+      SOFTWARE.
+    */
+
+    // Start here to remix the clock's face and thread colors.
+    const palettes = [
+      {name: 'Indigo', fabric: '#f0eee2', ink: '#282d42', thread: '#354975'},
+      {name: 'Rose', fabric: '#f3e9e7', ink: '#392731', thread: '#ad556e'},
+      {name: 'Ochre', fabric: '#ece5d3', ink: '#342f25', thread: '#966a2d'}
+    ];
+    const face = document.getElementById('face');
+    const pen = face.getContext('2d');
+    const pause = document.getElementById('pause');
+    const state = document.getElementById('sample-state');
+    let palette = 0;
+    let heldTime = null;
+
+    if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
+    if (/^https?:$/.test(location.protocol)) document.getElementById('links').hidden = false;
+
+    function radialPoint(turns, radius) {
+      const angle = turns * Math.PI * 2 - Math.PI / 2;
+      return {x: 300 + Math.cos(angle) * radius, y: 300 + Math.sin(angle) * radius};
+    }
+
+    function line(from, to, color, width, dash = []) {
+      pen.beginPath();
+      pen.strokeStyle = color;
+      pen.lineWidth = width;
+      pen.lineCap = 'round';
+      pen.setLineDash(dash);
+      pen.moveTo(from.x, from.y);
+      pen.lineTo(to.x, to.y);
+      pen.stroke();
+      pen.setLineDash([]);
+    }
+
+    function draw() {
+      const time = heldTime || new Date();
+      const theme = palettes[palette];
+      pen.fillStyle = theme.fabric;
+      pen.fillRect(0, 0, 600, 600);
+      pen.strokeStyle = theme.ink;
+      pen.lineWidth = 2;
+      pen.setLineDash([6, 7]);
+      pen.beginPath();
+      pen.arc(300, 300, 270, 0, 2 * Math.PI);
+      pen.stroke();
+      pen.setLineDash([]);
+
+      for (let tick = 0; tick < 60; tick++) {
+        const isHour = tick % 5 === 0;
+        line(radialPoint(tick / 60, isHour ? 224 : 245),
+             radialPoint(tick / 60, 251), isHour ? theme.ink : theme.thread, isHour ? 7 : 2);
+      }
+      pen.fillStyle = theme.ink;
+      pen.textAlign = 'center';
+      pen.font = 'italic 24px Georgia, serif';
+      pen.fillText('Stitch', 300, 194);
+      pen.font = '13px monospace';
+      pen.fillText('SUGAR AT', 300, 405);
+
+      const seconds = time.getSeconds();
+      const minutes = time.getMinutes() + seconds / 60;
+      const hours = time.getHours() % 12 + minutes / 60;
+      const center = {x: 300, y: 300};
+      line(center, radialPoint(hours / 12, 126), theme.ink, 14);
+      line(center, radialPoint(minutes / 60, 187), theme.ink, 9);
+      line(radialPoint(seconds / 60, -39), radialPoint(seconds / 60, 210), theme.thread, 4, [6, 3]);
+      pen.fillStyle = theme.thread;
+      pen.beginPath();
+      pen.arc(300, 300, 11, 0, Math.PI * 2);
+      pen.fill();
+      face.setAttribute('aria-label', 'Stitch Clock, ' + time.toLocaleTimeString());
+    }
+
+    function updateControls() {
+      const paused = Boolean(heldTime);
+      pause.textContent = paused ? 'Resume clock' : 'Pause clock';
+      pause.setAttribute('aria-pressed', String(paused));
+      state.textContent = palettes[palette].name + ' thread · ' + (paused ? 'paused' : 'local time');
+      draw();
+    }
+
+    document.getElementById('thread').addEventListener('click', () => {
+      palette = (palette + 1) % palettes.length;
+      updateControls();
+    });
+    pause.addEventListener('click', () => {
+      heldTime = heldTime ? null : new Date();
+      updateControls();
+    });
+    draw();
+    setInterval(() => { if (!heldTime && !document.hidden) draw(); }, 1000);
+  </script>
+</body>
+</html>

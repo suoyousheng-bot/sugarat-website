@@ -1,0 +1,79 @@
+/* The stock comes from the Sugar Bit foldout. The two trims are a contact
+   print taken from the cocoa corsage's embroidered and dotted ribbon tails. */
+body {
+  background-color: #efddd8;
+}
+#main {
+  --atelier-fibre: url('/assets/foldout/paper-fibre.webp');
+  --atelier-ribbon: url('/digital-corsage/ribbon-impression.webp');
+  background-color: #f4e7df;
+  background-image: var(--atelier-fibre),
+    linear-gradient(108deg, #f2dfe4 0%, #fff9f7 51%, #e9dde2 100%);
+  background-size: 48rem auto, 100% 100%;
+  background-blend-mode: multiply, normal;
+}
+.cs-hero {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.cs-hero::before, .dc-guide::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: clamp(13rem, 22vw, 22rem);
+  aspect-ratio: 337 / 384;
+  -webkit-mask: var(--atelier-ribbon) center / contain no-repeat;
+  mask: var(--atelier-ribbon) center / contain no-repeat;
+}
+.cs-hero::before {
+  top: 0;
+  right: 50%;
+  background: #9c5f6a;
+  opacity: .27;
+}
+.cs-story {
+  background: radial-gradient(ellipse at 29% 51%, #9eaebc4a, transparent 64%);
+}
+.cs-archive {
+  border-block-color: transparent;
+  background: linear-gradient(180deg, transparent, #ece2df9e 13%, #fbf5ebbd 59%, transparent);
+}
+.cs-studio {
+  --turn-under: clamp(2.7rem, 6vw, 6.4rem);
+  border-top-color: transparent;
+  background: linear-gradient(to bottom,
+    transparent, #f6ebe4b0 18%, #f6ebe4b0 calc(100% - var(--turn-under)),
+    #d5b9b3 calc(100% - var(--turn-under) * .53), #503a40);
+}
+.dc-guide {
+  position: relative;
+  isolation: isolate;
+  background-color: #392832;
+  background-image: var(--atelier-fibre), linear-gradient(180deg, #543f49, #372b35 52%, #222127);
+  background-size: 48rem auto, 100% 100%;
+  background-blend-mode: multiply, normal;
+}
+.dc-guide::before {
+  top: 0;
+  right: var(--edge);
+  width: clamp(8rem, 17vw, 19rem);
+  background: #d6a49f;
+  opacity: .14;
+}
+.cs-footer {
+  border-top-color: transparent;
+  background: linear-gradient(#211f23, var(--sa-ink) 5rem);
+}
+@media (max-width: 650px) {
+  .cs-hero::before {
+    right: 0;
+    width: clamp(6rem, 32vw, 12rem);
+    opacity: .22;
+  }
+  .dc-guide::before {right: 0; width: 27vw;}
+}
+@media (forced-colors: active) {
+  .cs-hero::before, .dc-guide::before {display: none;}
+}

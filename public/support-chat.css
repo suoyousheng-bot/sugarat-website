@@ -1,0 +1,25 @@
+.sa-support-chat {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--navy, #182338);
+  color: #fff;
+  box-shadow: 0 3px 14px rgb(24 35 56 / 22%);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sa-support-chat[hidden] { display: none; }
+.sa-support-chat:hover { background: #293b55; }
+.sa-support-chat:focus-visible {
+  outline: 2px solid var(--navy, #182338);
+  outline-offset: 3px;
+}

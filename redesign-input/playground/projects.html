@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#211d21"><meta name="description" content="Explore Sugar At community projects. Share a Sugar Bit, a wearable Shell or a piece that brings the two together.">
+<title>Community projects — Sugar At</title><link rel="icon" href="/favicon.svg">
+<link rel="preload" as="font" type="font/woff" crossorigin href="/assets/sugar-type/fredoka.woff">
+  <link rel="preload" as="font" type="font/woff" crossorigin href="/assets/sugar-type/nunito.woff">
+<link rel="stylesheet" href="/brand-type.css?v=25">
+<link rel="stylesheet" href="/playground/src/playground.css"><link rel="stylesheet" href="/playground/edition.css?v=26">
+<link rel="stylesheet" href="/heart-nav.css?v=31"><link rel="stylesheet" href="/brand-chrome.css?v=28"><link rel="stylesheet" href="/playground/projects.css?v=28"><script defer src="/heart-nav.js?v=31"></script><link rel="stylesheet" href="/sugar-home.css?v=31">
+  <link rel="stylesheet" href="/sugar-letters.css?v=31">
+  <link rel="stylesheet" href="/assets/storefront/community-stock.fb6d966907ee223c.css">
+  <link rel="stylesheet" href="/assets/storefront/storefront-controls.741083be0b14181d.css">
+  <script defer src="/sugar-letters.js?v=31"></script>
+</head>
+<body class="sa-playground community-page playground-page community-gallery-page">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="pg-header">
+  <a href="/#/" class="pg-wordmark" aria-label="Sugar At home"><img src="/assets/sugarat-wordmark.svg" alt="sugarat" width="116" height="29"></a>
+  <nav aria-label="Sugar At"><a href="/#/my-device">My Device</a><a href="/#/play">Play</a><a href="/#/shop">Shop</a><a href="/digital-corsage/">Digital Corsage</a><a href="/#/community" class="pg-active" aria-current="location" data-i18n="communityHome">Community</a><a href="/#/about">About</a><a href="/#/collaborate">Collaborate</a></nav>
+  <a class="pg-return" href="/#/community" data-i18n="communityHome">Community</a>
+</header>
+<nav class="sa-play-nav" aria-label="Playground navigation"><div><a href="/playground/community.html" data-i18n="explorePlays">Explore plays</a><a href="/playground/projects.html" aria-current="page" data-i18n="projectsShort">Projects</a><a href="/playground/my-plays.html" data-i18n="myPlays">My plays</a><a href="/playground/play-editor.html" data-i18n="create">Create a play</a><a href="/playground/firmware.html" data-i18n="guideShort">Guide</a></div><div class="sa-languages" role="group" aria-label="Language"><button type="button" data-locale="en" aria-label="English" aria-pressed="true">EN</button><button type="button" data-locale="zh-CN" aria-label="中文" aria-pressed="false">中文</button></div></nav><main id="main" class="playground-main pg-projects" tabindex="-1">
+<section id="project-detail" class="project-detail" hidden aria-live="polite"></section>
+<div id="project-directory">
+<section class="editor-heading"><h1 data-i18n="viewProjects">Community projects</h1><p data-i18n="projectsIntro">A screen you can program, a Shell you can sew, or a piece made with both. Explore what people make for their Button.</p></section>
+<nav class="project-tabs" aria-label="Community projects"><a href="#browse" data-i18n="browseProjects">Browse projects</a><a href="#submit" data-i18n="shareProject">Share a project</a><a href="/#/wish?board=1" data-i18n="wishes">Wish board</a></nav>
+<section id="browse" class="pg-project-list" aria-labelledby="projects-label">
+<h2 id="projects-label" data-i18n="sharedProjects">Shared projects</h2>
+<div class="project-filters" role="group" aria-label="Filter projects" data-project-filters>
+<a href="?kind=all#browse" data-kind-filter="all" data-i18n="allProjects">All</a>
+<a href="?kind=craft#browse" data-kind-filter="craft" data-i18n="craft">Craft</a>
+<a href="?kind=code#browse" data-kind-filter="code" data-i18n="code">Code</a>
+<a href="?kind=both#browse" data-kind-filter="both" data-i18n="both">Craft + code</a>
+</div>
+<a id="featured-work" class="featured-work" href="/#/community/cocoa-blush"><img src="/corsage-media/photo-cocoa.webp" height="100" width="100" alt=""><span><small data-i18n="studioFeature">From the Sugar At studio</small><strong>Cocoa &amp; Blush</strong><span data-i18n="featuredCopy">Meet the makers of the ribbon corsage</span></span></a>
+<div class="wish-context" id="browse-wish" hidden></div>
+<div id="list-status" role="status" aria-live="polite"></div><div id="project-entries"></div><button type="button" id="more-projects" class="button secondary" hidden data-i18n="loadProjects">More projects</button></section>
+<section id="submit" class="pg-project-submit" aria-labelledby="share-title"><div><h2 id="share-title" tabindex="-1" data-i18n="shareProject">Share a project</h2><p data-i18n="formPurpose">Give your work a page of its own. You decide how people can use it and who gets credited.</p></div>
+<form id="contribution-form"><div class="wish-context" id="compose-wish" hidden></div><div class="project-fields">
+<label class="full"><span data-i18n="projectKind">What did you make?</span><select name="kind"><option value="craft" data-i18n="craftChoice">Craft · a Shell or wearable</option><option value="code" data-i18n="codeChoice">Code · a Sugar Bit or firmware</option><option value="both" data-i18n="bothChoice">Craft + code · a complete piece</option></select></label>
+<label><span data-i18n="projectTitle">Project title</span><input required name="title" maxlength="100"></label>
+<label><span data-i18n="publicName">Your public name</span><input required autocomplete="nickname" name="author" maxlength="70"></label>
+<label class="full"><span data-i18n="projectDesc">Tell us about the piece</span><textarea required name="description" maxlength="1500" rows="3"></textarea></label>
+<label class="full"><span data-i18n="coverPhoto">Cover photo (optional)</span><input type="file" name="coverFile" accept="image/jpeg,image/png,image/webp" aria-describedby="cover-hint"></label>
+<div class="full cover-note" id="cover-hint" data-i18n="coverHint">JPG, PNG or WebP. Your photo will appear on the public project page.</div>
+<div class="full project-cover-preview" hidden id="cover-preview"><img alt="" width="150" height="100"><button type="button" class="button quiet" data-clear-cover data-i18n="clearPhoto">Remove photo</button></div>
+<label class="full" id="cover-alt" hidden><span data-i18n="coverAlt">Describe what the photo shows</span><input name="coverAlt" maxlength="180"></label><p id="cover-status" class="full cover-note" role="status" hidden></p>
+<details class="full credit-fields" id="credits"><summary data-i18n="otherCredits">Credit the makers (optional)</summary><div>
+<label data-credit="craft"><span data-i18n="craftCredit">Craft by</span><input name="craftCredit" maxlength="70"></label>
+<label data-credit="code"><span data-i18n="codeCredit">Code by</span><input name="codeCredit" maxlength="70"></label>
+</div></details>
+<fieldset class="full sharing-options"><legend data-i18n="participation">How can others take part?</legend>
+<label><input name="shareDiy" type="checkbox" checked><span data-i18n="shareDiy">Share how to make it</span></label>
+<label><input name="acceptCommissions" type="checkbox"><span data-i18n="acceptCommissions">Accept commission inquiries</span></label></fieldset>
+<label class="full" id="source-field"><span data-source-label>Public tutorial or pattern link</span><input type="url" required pattern="https://.+" name="sourceUrl" maxlength="2048" placeholder="https://"></label>
+<label class="full" id="license-field"><span data-i18n="projectLicense">Terms for your shared materials</span><select required name="license"><option value="" data-i18n="pickLicense">Choose terms</option></select></label>
+<label class="full" id="commission-field" hidden><span data-i18n="commissionLink">Your public commission page</span><input type="url" name="commissionUrl" pattern="https://.+" maxlength="2048" placeholder="https://"><small data-i18n="commissionHint">Link a public inquiry form, shop or maker profile where people can contact you.</small></label>
+<label class="full consent"><input type="checkbox" required name="consent"><span data-i18n="publicRights">I can share this work, its credits, photo and links publicly under the terms shown.</span></label>
+</div><p class="project-owner-note" data-i18n="withdrawNote">This browser keeps the key to withdraw your project.</p><div class="project-submit"><button class="button primary" type="submit" data-i18n="publishSource">Publish project</button><p id="submit-status" aria-live="polite" role="status"></p></div></form></section>
+</div>
+</main>
+<footer class="pg-footer"><a href="/#/" class="pg-wordmark" aria-label="Sugar At home"><img src="/assets/sugarat-wordmark-reverse.svg" alt="sugarat" width="100" height="25"></a><nav aria-label="Resources"><a href="/#/studio" data-i18n="screenStudio">Screen Studio</a><a href="/#/community/source" data-i18n="openCommunity">Open Source</a><a href="/#/agent-link">Agent Link</a><a href="/#/faq" data-i18n="support">Help</a><a href="/#/privacy" data-i18n="privacy">Privacy</a></nav></footer><script type="module" src="/playground/src/projects.6f8fc1bef512f64d.js"></script></body></html>

@@ -1,0 +1,103 @@
+.si-page {
+  --paper: #f5f3ee;
+  --ink: #1c1d22;
+  --quiet: #545551;
+  --line: #c9c6bf;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(45px, 9vw, 180px); align-items: start;
+  padding: clamp(50px, 6vw, 104px) clamp(22px, 6vw, 100px) clamp(65px, 9vw, 140px);
+  color: var(--ink); background: var(--paper);
+}
+.si-page *, .si-page *::before, .si-page *::after { box-sizing: border-box; }
+.si-intro { max-width: 650px; }
+.si-intro h1, .ba-page .ba-page-intro h1 {
+  text-transform: none; margin: 0; font-family: var(--sa-serif);
+  line-height: .97; font-size: clamp(54px, 6.8vw, 112px); letter-spacing: -.065em; font-weight: 400;
+}
+.si-intro > p { max-width: 37ch; font-size: clamp(16px, 1.2vw, 20px); line-height: 1.5; margin: 24px 0 40px; }
+.si-intro figure { margin: 0; max-width: 620px; }
+.si-intro figure img { display: block; width: 100%; aspect-ratio: 1.38; object-fit: cover; }
+.si-wish figure, .si-contact figure { max-width: 315px; }
+.si-wish figure img { object-fit: contain; mix-blend-mode: multiply; }
+.si-contact figure img { object-position: 50% 35%; mix-blend-mode: multiply; }
+.si-intro figcaption { font-size: 11px; line-height: 1.4; margin-top: 10px; color: var(--quiet); }
+.si-inbox { padding-top: clamp(10px, 1.4vw, 22px); width: 100%; max-width: 660px; }
+.si-page form { display: grid; gap: clamp(20px, 1.8vw, 30px); text-align: left; }
+.si-field { display: grid; gap: 6px; min-width: 0; }
+.si-field > span { font-size: 13px; font-weight: 600; color: var(--ink); }
+.si-field input, .si-field select, .si-field textarea {
+  min-width: 0; width: 100%; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit;
+  font-size: 16px; line-height: 1.4; padding: 8px 0 12px; box-shadow: none;
+}
+.si-field textarea { resize: vertical; min-height: 88px; }
+.si-field input:focus, .si-field select:focus, .si-field textarea:focus { outline: 1px solid #454953; outline-offset: 4px; }
+.si-pair { display: grid; grid-template-columns: 1fr 1.6fr; gap: 18px; }
+.si-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; }
+.si-consent input { flex: 0 0 17px; width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--ink); }
+.si-small, .si-service, .si-edition, .si-feedback { font-size: 13px; line-height: 1.5; margin: 0; }
+.si-small { color: var(--quiet); max-width: 51ch; }
+.si-page a, .si-secondary, .si-receipt a { color: inherit; text-decoration: underline; text-underline-offset: .22em; }
+.si-service { padding: 12px 0; border-block: 1px solid var(--line); }
+.si-page [hidden] { display: none; }
+.si-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.si-actions button { appearance: none; border-radius: 0; font: inherit; font-size: 14px; cursor: pointer; }
+.si-submit { padding: 12px 22px; border: 1px solid var(--ink); color: white; background: var(--ink); min-height: 46px; }
+.si-submit:hover:not(:disabled) { background: #333844; }
+.si-submit:disabled { opacity: .55; cursor: default; }
+.si-secondary { border: 0; padding: 10px 0; background: transparent; }
+.si-feedback:empty { display: none; }
+.si-feedback { font-weight: 600; }
+.si-receipt { border-block: 1px solid var(--line); padding: 30px 0 34px; }
+.si-receipt h2 { font-family: var(--sa-serif); font-weight: 400; line-height: 1.1; font-size: clamp(32px, 3.2vw, 55px); letter-spacing: -.045em; margin: 0 0 20px; }
+.ba-page .ba-account-art img { transform: none; filter: none; max-height: 390px; }
+.ba-page .ba-page-intro h1 { margin-bottom: 15px; }
+.ba-page .ba-notice { background: #eceae5; border-left: 2px solid #44484e; }
+@media (max-width: 760px) {
+  .si-page { grid-template-columns: 1fr; gap: 34px; }
+  .si-intro > p { margin: 17px 0 22px; }
+  .si-intro figure { max-width: 100%; }
+  .si-intro figure img { height: clamp(130px, 45vw, 250px); aspect-ratio: auto; }
+  .si-contact figure img, .si-wish figure img { aspect-ratio: 1.75; width: auto; max-width: 100%; height: 130px; }
+  .si-inbox { padding: 0; max-width: 100%; }
+}
+@media (max-width: 380px) { .si-pair { grid-template-columns: 1fr; } }
+
+.si-contact {background:#e4edf0}
+.si-contact .si-intro address {margin:18px 0 0;border-top:1px solid #9eafb6;padding:14px 0;font-style:normal;font-size:clamp(20px,2.2vw,34px);letter-spacing:-.035em}
+.si-contact .si-intro address a {text-decoration:none}
+.si-contact .si-intro address a:hover,.si-contact .si-intro address a:focus-visible {text-decoration:underline}
+.si-intro figcaption {font-size:.82rem}
+.si-page :is(a,button):focus-visible {outline:2px solid #2145a0;outline-offset:3px}
+
+.si-wish .si-wish-example {max-width:27rem}
+.si-wish .si-wish-example img {width:100%;max-height:17rem;aspect-ratio:1.7;object-fit:cover;object-position:55% 45%;mix-blend-mode:normal}
+.si-wish .si-wish-example figcaption {font-size:1rem;line-height:1.45;margin-top:.65rem}
+.si-wish .si-wish-example figcaption strong {display:block;font-size:.85rem;margin-bottom:.18rem}
+.si-board-entry,.si-back {display:inline-block;margin-top:1.2rem;font-size:.95rem}
+.si-back {margin:0 0 1rem}
+.si-publish-choice {padding-top:1rem;border-top:1px solid var(--line)}
+.si-publish-choice small {display:block;font-size:.9rem;color:var(--quiet);margin-top:.25rem}
+.si-board-nav {display:flex;align-items:center;flex-wrap:wrap;gap:.85rem 1.4rem}
+.si-board-content {min-width:0}
+.si-wish-list {list-style:none;padding:0;margin:0}
+.si-wish-list li,.si-wish-detail {border-top:1px solid var(--line);padding:1rem 0 1.4rem;overflow-wrap:anywhere}
+.si-wish-list h2,.si-wish-detail h2 {font:400 clamp(1.8rem,3vw,3rem)/1.05 var(--sa-serif);letter-spacing:-.04em;margin:.45rem 0 .65rem}
+.si-wish-list h2 a {text-decoration:none}
+.si-wish-list h2 a:hover {text-decoration:underline;text-decoration-thickness:1px}
+.si-wish-meta {color:var(--quiet);font-size:.9rem;margin:0}
+.si-excerpt,.si-full-text {font-size:1rem;line-height:1.55;margin:.5rem 0;white-space:pre-line}
+.si-excerpt {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.si-wish-detail .si-board-nav {margin:1.5rem 0 .8rem}
+.si-page .si-primary-link {font-size:1rem;padding:.7rem 1.15rem;background:var(--ink);color:white;text-decoration:none}
+.si-board .si-secondary {font:inherit;cursor:pointer;text-decoration:underline}
+.si-receipt p {line-height:1.5}
+@media (max-width:760px) {
+  .si-wish .si-wish-example {display:grid;grid-template-columns:minmax(74px,30%) 1fr;gap:.8rem;align-items:center;max-width:35rem}
+  .si-wish .si-wish-example img {aspect-ratio:1;height:auto;width:100%}
+  .si-wish .si-wish-example figcaption {margin:0;font-size:.94rem}
+}
+.si-board .si-intro h1 {overflow-wrap:anywhere}
+.si-board .si-intro [data-wish-byline] {font-size:1rem;margin:.9rem 0 1.6rem}
+.si-board .si-back {margin-top:0}
+.si-board-detail-page .si-intro h1 {font-size:clamp(2.65rem,5vw,4.8rem);line-height:1.04}

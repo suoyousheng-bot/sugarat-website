@@ -1,0 +1,134 @@
+<!doctype html><html class="sb-in-device in-button" lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pearl Oracle · A pearl letter</title><style>
+* { box-sizing: border-box }
+html,body { margin:0; width:100%; height:100% }
+body {
+  display:grid; place-items:center; background:#e6e5e2;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent
+}
+button { font:inherit; cursor:pointer; touch-action:manipulation }
+button:focus-visible { outline:2px solid #ffe5bb; outline-offset:2px }
+[hidden] { display:none !important }
+.case {
+  width:min(92vw,92vh,430px); aspect-ratio:1; border-radius:50%;
+  padding:clamp(6px,1.8vmin,10px);
+  background:linear-gradient(138deg,#fcfcf4 5%,#90989b 22%,#eae9e5 37%,#8c8b91 56%,#d1d7d5 77%,#76777e);
+  box-shadow:0 18px 30px #3d41462a,inset 0 0 2px 1px #fff
+}
+.face {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:50%;
+  width:100%; height:100%; container-type:inline-size; background:#031419; color:#fff1e6;
+  box-shadow:0 0 0 2px #1c2426
+}
+.in-button body { background:transparent }
+.in-button .case { width:min(100vw,100vh); height:min(100vw,100vh); padding:0; background:transparent; box-shadow:none }
+.in-button .face { box-shadow:none }
+.plate,.portrait,.shade { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.plate { overflow:hidden; border-radius:inherit }
+.portrait { display:block; object-fit:cover; transition:opacity .28s ease,transform .45s ease }
+.open-shell { opacity:0; transform:translateY(1%) scale(.99) }
+.face:is([data-scene="open"],[data-scene="letter"]) .closed-shell { opacity:0 }
+.face:is([data-scene="open"],[data-scene="letter"]) .open-shell { opacity:1; transform:none }
+.shade { background:#031519; opacity:0; transition:opacity .3s }
+.face[data-scene="letter"] .shade { opacity:.54 }
+.title {
+  position:absolute; top:15%; width:100%; margin:0; text-align:center; color:#f7e8de;
+  font:italic 500 9.5cqw/1.05 Georgia,"Times New Roman",serif; letter-spacing:-.075em;
+  text-shadow:0 1px 7px #001417; pointer-events:none
+}
+.brand { position:absolute; left:43.1%; top:64.4%; width:13.8%; height:auto; pointer-events:none }
+.face[data-scene="open"] .brand { left:44%; top:74.4%; width:12% }
+.face:is([data-scene="open"],[data-scene="letter"]) .title,
+.face[data-scene="letter"] .brand { display:none }
+.touch {
+  position:absolute; inset:0; border:0; border-radius:50%; padding:0; background:transparent; color:#fff2e8
+}
+.touch:focus-visible { outline-offset:-5px }
+.prompt {
+  position:absolute; left:22%; right:22%; bottom:9%; display:flex; justify-content:center; align-items:center;
+  font-size:4cqw; font-weight:550; letter-spacing:.08em; line-height:1.2; text-shadow:0 1px 5px #04191a
+}
+.light {
+  width:1.2cqw; height:1.2cqw; margin-right:1.8cqw; border-radius:50%; background:#f5d9d8
+}
+.pin {
+  position:absolute; top:63.1%; left:48.5%; width:15%; aspect-ratio:1; border:1px solid #fff0eb;
+  border-radius:50%; transform:translate(-50%,-50%); opacity:0; pointer-events:none
+}
+.face[data-scene="open"] .pin { animation:pulse 2.4s ease-out infinite }
+@keyframes pulse {
+  0%,28% { transform:translate(-50%,-50%) scale(.78); opacity:0 }
+  43% { opacity:.65 }
+  90%,100% { transform:translate(-50%,-50%) scale(1.25); opacity:0 }
+}
+.review {
+  position:absolute; right:14%; top:26.5%; min-width:13%; min-height:10%;
+  border:1px solid #e3d6cc85; border-radius:2em; background:#122528e8; color:#faede4;
+  font-size:3.65cqw; font-weight:550; letter-spacing:.04em
+}
+.letter {
+  position:absolute; top:22%; left:15%; width:70%; height:46%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:3% 5.2% 3.5%; border-radius:3px; background:
+    radial-gradient(ellipse at 85% 0%,#edd4cc 0,transparent 52%),
+    linear-gradient(155deg,#f7f0df,#f9f4e9 48%,#e3d4c7);
+  color:#242c2c; box-shadow:0 2.5cqw 5cqw #00141991;
+  text-align:center
+}
+.letter::before {
+  content:""; position:absolute; inset:3%; border:1px solid #a8947c6b; pointer-events:none
+}
+.letter::after {
+  content:""; position:absolute; width:10%; aspect-ratio:1; right:0; top:0;
+  background:linear-gradient(45deg,#d7c0af 47%,#987f70 49%,#b49b8b 51%,#eedbd2 55%);
+  clip-path:polygon(0 0,100% 0,100% 100%)
+}
+.subject { margin:0 0 2.2cqw; color:#716555; font-size:3.05cqw; line-height:1; letter-spacing:.18em }
+.message-title {
+  margin:0; font:620 6.25cqw/1.2 "Songti SC","STSong","Noto Serif CJK SC",serif;
+  letter-spacing:.025em
+}
+.message {
+  margin:2.35cqw 0 2cqw; min-height:2.6em; width:100%; display:grid; place-content:center;
+  font-size:max(12px,4.4cqw); color:#343c3c; line-height:1.38; text-wrap:balance; overflow-wrap:anywhere
+}
+.letter-logo { width:17%; height:auto }
+.choices {
+  position:absolute; display:flex; justify-content:center; gap:2.3cqw; left:15%; right:15%; top:71%
+}
+.choices button {
+  height:12cqw; padding:0 3.75cqw; font-size:3.75cqw; color:#1d292b; background:#f0dfd4;
+  border:1px solid #f0dfd4; border-radius:1.75em; line-height:1; font-weight:600
+}
+.choices .more { color:#f7e9df; background:#122326d9; border-color:#eadacf83 }
+.sr { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important }
+}
+
+html,body{width:100%;height:100%;overflow:hidden;margin:0;background:transparent!important}*{animation:none!important;transition:none!important}html.sb-in-device [data-sb-case]{height:100%!important}body{pointer-events:none}</style><body><div class="case">
+  <main class="face" data-scene="open" aria-label="Pearl Oracle A pearl letter">
+    <div class="plate" aria-hidden="true">
+      <img class="portrait open-shell" src="/assets/sugarbits/approved/pearl/open.webp" alt="" width="800" height="800">
+      <span class="shade"></span>
+    </div>
+    <h1 class="title">Pearl Oracle</h1>
+    <img class="brand" src="/assets/sugarbits/assets/brand/sugar-at.svg" alt="">
+    <button class="touch" id="touch" type="button" data-primary aria-label="Open shell" tabindex="-1">
+      <span class="pin" aria-hidden="true"></span>
+      <span class="prompt"><i class="light" aria-hidden="true"></i><span id="prompt">Touch the pearl</span></span>
+    </button>
+    <button class="review" type="button" id="review" aria-label="Read saved letters" hidden tabindex="-1">Saved letters</button>
+    <article class="letter" id="letter" aria-labelledby="letter-title" hidden>
+      <p class="subject" id="subject">A pearl letter</p>
+      <h2 class="message-title" id="letter-title"></h2>
+      <p class="message" id="letter-message"></p>
+      </article>
+    <div class="choices" id="choices" hidden>
+      <button type="button" id="keep" tabindex="-1">Keep</button>
+      <button class="more" type="button" id="again" tabindex="-1">Another letter</button>
+    </div>
+    <span id="status" class="sr" aria-live="polite"></span>
+  </main>
+</div>
+</body></html>

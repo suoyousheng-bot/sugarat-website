@@ -1,0 +1,56 @@
+.hp .hp-index .hp-index-heading {align-items:baseline}
+.hp #hp-library-title {scroll-margin-top:10px}
+.hp #hp-library-title[tabindex="-1"]:focus {outline:0}
+.hp .hp-index .hp-toolbar {margin-bottom:0}
+.hp .hb-gallery {position:relative;isolation:isolate;color:#19324c}
+.hp .hb-viewport {
+  position:relative;overflow:hidden;overflow:clip;isolation:isolate;
+  margin-inline:calc(-1 * var(--hp-gutter));
+  height:clamp(305px,32vw,410px);
+  height:min(clamp(305px,32vw,410px),max(245px,calc(100svh - 300px)));
+  user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:grab;
+}
+.hp .hb-board {position:absolute;inset:0}
+/* Let the blank paper carry page scrolling. A gesture started on a cover
+   moves the field freely in both axes on a touchscreen. */
+.hp .hb-bubble {
+  position:absolute;top:0;left:0;margin:0;
+  display:block;line-height:0;border-radius:50%;transform-origin:center;
+  touch-action:none;-webkit-tap-highlight-color:transparent;cursor:grab;
+  background:none;text-decoration:none;
+}
+.hp .hb-bubble img {
+  width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;pointer-events:none;
+  box-shadow:0 2px 5px -3px #10222b6b,inset 0 0 0 1px #15374b1a;
+}
+.hp .hb-bubble[data-picked] {cursor:pointer}
+.hp .hb-bubble[data-picked] img {box-shadow:0 4px 10px -8px #11253293,0 0 0 .4px #142a3b5c}
+.hp .hb-bubble:focus-visible {outline:1.2px solid #245b80;outline-offset:2px}
+.hp .hb-gallery[data-moving] :is(.hb-viewport,.hb-bubble) {cursor:grabbing}
+.hp .hb-caption {
+  position:relative;min-height:6.5rem;display:grid;place-items:start center;margin-top:0;
+  padding:0 100px 1.2rem;text-align:center;
+}
+.hp .hb-credit {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.hp .hb-credit h3 {
+  font:600 clamp(1.85rem,3vw,3.5rem)/1.04 var(--sa-condensed);
+  color:#15344a;letter-spacing:-.042em;
+}
+.hp .hb-credit p {margin:.34rem auto 0;max-width:38ch;color:#314a5b;font-size:clamp(.91rem,1.15vw,1.08rem)}
+.hp .hb-zoom {
+  position:absolute;right:0;top:.18rem;display:flex;align-items:center;
+  border:1px solid #183f594f;border-radius:99px;background:#f9f2e7ad;
+}
+.hp .hb-zoom button {
+  display:grid;place-items:center;width:44px;height:42px;padding:0;background:transparent;
+  border:0;border-radius:50%;color:#173651;font:500 1.2rem/1 var(--sa-sans);cursor:pointer;
+}
+.hp .hb-zoom button:hover:not(:disabled) {background:#17354c13}
+.hp .hb-zoom button:disabled {opacity:.32;cursor:default}
+@media(max-width:600px) {
+  .hp .hb-viewport {height:clamp(268px,76vw,355px);height:min(clamp(268px,76vw,355px),max(235px,calc(100svh - 320px)))}
+  .hp .hb-caption {padding:0;min-height:7.3rem;align-content:start}
+  .hp .hb-credit p {max-width:31ch;font-size:.94rem}
+  .hp .hb-zoom {position:static;margin-top:.75rem}
+  .hp .hb-zoom button {width:44px;height:40px}
+}

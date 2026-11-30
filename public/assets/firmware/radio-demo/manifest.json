@@ -1,0 +1,36 @@
+{
+  "version": "0.1.0",
+  "project": "sugarat_radio",
+  "target": "Sugarat V1 ESP32-S3 round badge",
+  "flashBytes": 33554432,
+  "sourceDirectory": "/Users/suoyousheng/work/ThinkReady/firmware-plays/stage1/sugarat-radio",
+  "catalogSource": "packages/experimental/hardware-studio/src/community-radio-firmware.ts",
+  "verifiedAt": "2026-11-13",
+  "files": [
+    {
+      "name": "sugarat-radio-bootloader.bin",
+      "offset": 0,
+      "bytes": 20832,
+      "sha256": "cedfe3e2c3f84d6a72dd4adab81a94ed68e972b5e5ae551b5c05b216c74e6a67"
+    },
+    {
+      "name": "sugarat-radio-partition-table.bin",
+      "offset": 32768,
+      "bytes": 3072,
+      "sha256": "e8b064efc3ae6db5da285f6393f21876584b0157eeeb86803aa6f4c5e64d1bd0"
+    },
+    {
+      "name": "sugarat-radio-sugarat_radio.bin",
+      "offset": 65536,
+      "bytes": 3384016,
+      "sha256": "53c9271cbb0562f6763642c2b969d61c0eacf608d43b789e9125af3705ec78f7"
+    },
+    {
+      "name": "sugarat-radio-ota_data_initial.bin",
+      "offset": 16715776,
+      "bytes": 8192,
+      "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+  ],
+  "physicalAcceptance": "This exact packaged build has not been flashed or functionally accepted in this website task."
+}

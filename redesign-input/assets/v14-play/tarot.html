@@ -1,0 +1,64 @@
+<!doctype html><html class="sb-in-device in-button" lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Velvet Tarot · Nib</title><style>html,body{margin:0}body{min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#f7f3ee}.cursor-interaction{cursor:pointer}
+
+html.sb-in-device,html.sb-in-device body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden;background:transparent}
+html.sb-in-device [data-sb-app]{display:block!important;width:100%;height:100%;padding:0!important;margin:0!important;background:transparent}
+html.sb-in-device [data-sb-case]{display:block;width:100%!important;height:100%;padding:0;border:none;outline-offset:-3px;background:transparent!important;box-shadow:none!important}
+html.sb-in-device [data-sb-face]{inset:0!important}
+html.sb-in-device [data-sb-external]{display:none!important}
+
+
+#velvet-nib-pocket{display:grid;place-items:center;box-sizing:border-box;width:100%;padding:24px 10px 26px;background-color:transparent}
+#velvet-nib-pocket *{box-sizing:border-box}
+#velvet-nib-pocket .nib-button{container-type:inline-size;position:relative;display:block;width:min(100%,392px);aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:50%;background:linear-gradient(142deg,#f4edf4 0%,#bdb0c2 42%,#8b7e90 68%,#f8edf9 93%);color:#311622;box-shadow:inset 0 0 0 1px #57505d52,0 5px 12px #42213b1a;appearance:none;-webkit-appearance:none;isolation:isolate;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;text-align:center;line-height:1.2}
+#velvet-nib-pocket .nib-button:focus-visible{outline:3px solid #b04975;outline-offset:3px}
+#velvet-nib-pocket .nib-face{display:block;position:absolute;inset:4px;overflow:hidden;isolation:isolate;border-radius:50%;background:#d5bedc;transform:translateZ(0)}
+#velvet-nib-pocket .nib-art{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;opacity:0;pointer-events:none;user-select:none;-webkit-user-drag:none;transition:opacity .18s ease,transform .38s cubic-bezier(.22,.65,.26,1);transform:scale(1);transform-origin:52% 75%}
+#velvet-nib-pocket [data-state="idle"] .nib-idle,#velvet-nib-pocket [data-state="lift"] .nib-lift,#velvet-nib-pocket [data-state="turn"] .nib-lift,#velvet-nib-pocket [data-state="tuck"] .nib-lift,#velvet-nib-pocket [data-state="result"] .nib-card.is-current{opacity:1}
+#velvet-nib-pocket [data-state="lift"] .nib-lift{transform:scale(1.025) rotate(-.55deg)}
+#velvet-nib-pocket [data-state="turn"] .nib-lift{transform:scale(1.065) translateY(-.65%) rotate(-1.2deg)}
+#velvet-nib-pocket [data-state="tuck"] .nib-lift{transform:scale(.995) translateY(.5%)}
+#velvet-nib-pocket [data-state="result"] .nib-card.is-current{animation:nibDeal .39s cubic-bezier(.16,.78,.22,1) both}
+@keyframes nibDeal{from{transform:perspective(630px) rotateY(-12deg) rotate(-1.25deg) scale(.965)}to{transform:perspective(630px) rotateY(0) rotate(0) scale(1)}}
+#velvet-nib-pocket .nib-flip{position:absolute;left:55.4%;top:40.7%;width:12%;height:18.2%;perspective:760px;opacity:0;pointer-events:none;z-index:1}
+#velvet-nib-pocket .nib-flip-card,#velvet-nib-pocket .nib-paperback,#velvet-nib-pocket .nib-paperface{position:absolute;inset:0;display:block}
+#velvet-nib-pocket .nib-flip-card{transform-style:preserve-3d}
+#velvet-nib-pocket .nib-paperback,#velvet-nib-pocket .nib-paperface{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:7%;background-size:100% 100%;box-shadow:0 0 0 .5px #bc9293}
+#velvet-nib-pocket .nib-paperback{background-image:none}
+#velvet-nib-pocket .nib-paperface{transform:rotateY(180deg);background-image:none}
+#velvet-nib-pocket [data-draw="moon"] .nib-paperface{background-image:none}
+#velvet-nib-pocket [data-draw="sun"] .nib-paperface{background-image:none}
+#velvet-nib-pocket [data-state="turn"] .nib-flip{opacity:1}
+#velvet-nib-pocket [data-state="turn"] .nib-flip-card{animation:nibFlip .61s cubic-bezier(.34,.08,.22,1) both}
+@keyframes nibFlip{0%{transform:rotateY(0) scale(1)}45%{transform:translateY(-6%) rotateY(84deg) rotateZ(-4deg) scale(1.9)}100%{transform:translate(15%,-8%) rotateY(180deg) rotateZ(3deg) scale(3.35)}}
+@media(prefers-reduced-motion:reduce){#velvet-nib-pocket .nib-flip{display:none}}
+#velvet-nib-pocket .nib-kicker,#velvet-nib-pocket .nib-idle-title,#velvet-nib-pocket .nib-action,#velvet-nib-pocket .nib-caption{position:absolute;z-index:2;pointer-events:none}
+#velvet-nib-pocket .nib-kicker{top:10.3%;left:10%;width:80%;color:#501b34;font-family:"Arial Narrow",Arial,sans-serif;font-size:3.25cqw;font-weight:700;letter-spacing:.13em}
+#velvet-nib-pocket .nib-idle-title{top:17%;left:12%;width:76%;font-size:6.4cqw;line-height:1.2;font-weight:550}
+#velvet-nib-pocket .nib-action{left:50%;bottom:9.6%;display:grid;place-items:center;min-width:31%;min-height:40px;height:11%;padding:0 5%;transform:translateX(-50%);border-radius:50px;color:#fff4ee;background:#571b33;font-size:5cqw;font-weight:550;transition:opacity .12s ease}
+#velvet-nib-pocket [data-state="result"] .nib-idle-title,#velvet-nib-pocket [data-state="tuck"] .nib-idle-title,#velvet-nib-pocket .nib-button:not([data-state="idle"]) .nib-action{opacity:0}
+#velvet-nib-pocket .nib-caption{inset:68% 0 0;display:flex;flex-direction:column;align-items:center;gap:2.3%;padding-top:1.4%;background:#571b33;color:#fff3ec;transform:translateY(101%);opacity:0;transition:transform .28s cubic-bezier(.18,.68,.24,1),opacity .16s ease}
+#velvet-nib-pocket [data-state="result"] .nib-caption{transform:translateY(0);opacity:1}
+#velvet-nib-pocket .nib-name{font-size:6.7cqw;font-weight:580;line-height:1.28}
+#velvet-nib-pocket .nib-line{font-size:4.9cqw;font-weight:450;line-height:1.45;color:#ffedf4;white-space:nowrap}
+#velvet-nib-pocket .nib-collect{font-size:3.4cqw;margin-top:1%;letter-spacing:.08em;color:#f4d4e1;line-height:1.3}
+#velvet-nib-pocket .nib-speaks{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#velvet-nib-pocket .nib-art,#velvet-nib-pocket .nib-caption,#velvet-nib-pocket .nib-action{transition:none!important;animation:none!important;transform:none!important}#velvet-nib-pocket .nib-action{transform:translateX(-50%)!important}}
+
+html,body{width:100%;height:100%;overflow:hidden;margin:0;background:transparent!important}*{animation:none!important;transition:none!important}html.sb-in-device [data-sb-case]{height:100%!important}body{pointer-events:none}</style><body><div id="velvet-nib-pocket" class="viz-dotted-background" data-sb-app lang="en">
+  <button class="nib-button cursor-interaction" data-sb-case type="button" data-state="result" aria-label="Draw a card and see what  Nib  is hiding" data-card="star" tabindex="-1">
+    <span class="nib-face" data-sb-face aria-hidden="true">
+      <img class="nib-art nib-card is-current" data-art="star" src="tarot-is-current.webp" alt="" draggable="false">
+      <span class="nib-flip"><span class="nib-flip-card"><span class="nib-paperback"></span><span class="nib-paperface"></span></span></span>
+      <span class="nib-kicker">XVII  /  THE STAR</span>
+      <span class="nib-idle-title">Nib is peeking</span>
+      <span class="nib-action">Draw a card</span>
+      <span class="nib-caption">
+        <span class="nib-name">The Star</span>
+        <span class="nib-line">Shh. This star is yours.</span>
+        <span class="nib-collect">Keep card</span>
+      </span>
+    </span>
+  </button>
+  <span class="nib-speaks" role="status" aria-live="polite" aria-atomic="true"></span>
+</div>
+</body></html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Release review — Sugar At</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/playground/review.fb392deedab5d9cc.css">
+  <script type="module" src="/playground/src/release-review.7256dff003d8f44d.js"></script>
+</head>
+<body>
+  <header><a href="/#/" aria-label="Sugar At home"><img src="/assets/sugarat-wordmark.svg" width="118" height="30" alt="Sugar At"></a><button type="button" id="lock" hidden>Lock</button></header>
+  <main>
+    <h1>Release review</h1>
+    <form id="access" autocomplete="off">
+      <label for="token">Reviewer token</label>
+      <div><input id="token" type="password" required autocomplete="off" spellcheck="false"><button class="primary" type="submit">Unlock</button></div>
+    </form>
+    <section id="desk" hidden aria-label="Release queue">
+      <div class="tools">
+        <label>Queue <select id="queue"><option value="pending">Pending</option><option value="approved">Published</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option></select></label>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+      <div class="desk">
+        <section aria-label="Submissions">
+          <div id="entries"></div>
+          <nav id="paging" aria-label="Submission pages" hidden><button type="button" id="previous">Previous</button><button type="button" id="next">Next</button></nav>
+        </section>
+        <article id="details" hidden aria-label="Selected release">
+          <h2 id="title"></h2>
+          <p id="summary"></p>
+          <img id="cover" alt="Submitted cover" hidden>
+          <canvas id="sample" width="156" height="156" aria-label="Selected cover" role="img" hidden></canvas>
+          <dl id="facts"></dl>
+          <p id="content"></p>
+          <div id="actions"></div>
+        </article>
+      </div>
+    </section>
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

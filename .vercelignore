@@ -1,0 +1,17 @@
+.git/
+node_modules/
+.vercel/
+.wrangler/
+.sites-runtime/
+.openai/
+**/.runtime/
+.env*
+**/.env*
+.dev.vars*
+dist/
+runtime/
+docs/
+tests/
+*.log
+.DS_Store
+public/downloads/desktop.json

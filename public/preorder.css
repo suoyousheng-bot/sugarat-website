@@ -1,0 +1,13 @@
+.sp-preorder .si-intro figure { margin-top: clamp(22px, 3vw, 44px); }
+.sp-preorder .si-intro img { object-fit: contain; height: auto; max-height: 485px; }
+.sp-details > h2 { font-family: Georgia, serif; font-size: clamp(32px, 3.6vw, 58px); font-weight: 400; letter-spacing: -.045em; line-height: 1.05; margin: 0 0 22px; }
+.sp-details-list { margin: 0; font-size: 14px; }
+.sp-details-list div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.sp-details-list dt { color: var(--quiet); }
+.sp-details-list dd { margin: 0; text-align: right; }
+.sp-details-list div:last-child { font-weight: 600; }
+.sp-explain, .sp-preorder .si-receipt p { font-size: 15px; line-height: 1.55; max-width: 55ch; }
+.sp-explain { margin: 24px 0; }
+.sp-back, .sp-preorder .si-receipt > a { font-size: 14px; }
+.sp-preorder .si-receipt strong { overflow-wrap: anywhere; }
+@media (max-width: 760px) { .sp-preorder .si-intro img { max-height: 285px; } }

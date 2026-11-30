@@ -1,0 +1,64 @@
+.si-page {
+  --paper: #f5f3ee;
+  --ink: #1c1d22;
+  --quiet: #545551;
+  --line: #c9c6bf;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(45px, 9vw, 180px); align-items: start;
+  padding: clamp(50px, 6vw, 104px) clamp(22px, 6vw, 100px) clamp(65px, 9vw, 140px);
+  color: var(--ink); background: var(--paper);
+}
+.si-page *, .si-page *::before, .si-page *::after { box-sizing: border-box; }
+.si-intro { max-width: 650px; }
+.si-intro h1, .ba-page .ba-page-intro h1 {
+  text-transform: none; margin: 0; font-family: Georgia, 'Times New Roman', serif;
+  line-height: .97; font-size: clamp(54px, 6.8vw, 112px); letter-spacing: -.065em; font-weight: 400;
+}
+.si-intro > p { max-width: 37ch; font-size: clamp(16px, 1.2vw, 20px); line-height: 1.5; margin: 24px 0 40px; }
+.si-intro figure { margin: 0; max-width: 620px; }
+.si-intro figure img { display: block; width: 100%; aspect-ratio: 1.38; object-fit: cover; }
+.si-wish figure, .si-contact figure { max-width: 315px; }
+.si-wish figure img { object-fit: contain; mix-blend-mode: multiply; }
+.si-contact figure img { object-position: 50% 35%; mix-blend-mode: multiply; }
+.si-intro figcaption { font-size: 11px; line-height: 1.4; margin-top: 10px; color: var(--quiet); }
+.si-inbox { padding-top: clamp(10px, 1.4vw, 22px); width: 100%; max-width: 660px; }
+.si-page form { display: grid; gap: clamp(20px, 1.8vw, 30px); text-align: left; }
+.si-field { display: grid; gap: 6px; min-width: 0; }
+.si-field > span { font-size: 13px; font-weight: 600; color: var(--ink); }
+.si-field input, .si-field select, .si-field textarea {
+  min-width: 0; width: 100%; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit;
+  font-size: 16px; line-height: 1.4; padding: 8px 0 12px; box-shadow: none;
+}
+.si-field textarea { resize: vertical; min-height: 88px; }
+.si-field input:focus, .si-field select:focus, .si-field textarea:focus { outline: 1px solid #454953; outline-offset: 4px; }
+.si-pair { display: grid; grid-template-columns: 1fr 1.6fr; gap: 18px; }
+.si-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; }
+.si-consent input { flex: 0 0 17px; width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--ink); }
+.si-small, .si-service, .si-edition, .si-feedback { font-size: 13px; line-height: 1.5; margin: 0; }
+.si-small { color: var(--quiet); max-width: 51ch; }
+.si-page a, .si-secondary, .si-receipt a { color: inherit; text-decoration: underline; text-underline-offset: .22em; }
+.si-service { padding: 12px 0; border-block: 1px solid var(--line); }
+.si-page [hidden] { display: none; }
+.si-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.si-actions button { appearance: none; border-radius: 0; font: inherit; font-size: 14px; cursor: pointer; }
+.si-submit { padding: 12px 22px; border: 1px solid var(--ink); color: white; background: var(--ink); min-height: 46px; }
+.si-submit:hover:not(:disabled) { background: #333844; }
+.si-submit:disabled { opacity: .55; cursor: default; }
+.si-secondary { border: 0; padding: 10px 0; background: transparent; }
+.si-feedback:empty { display: none; }
+.si-feedback { font-weight: 600; }
+.si-receipt { border-block: 1px solid var(--line); padding: 30px 0 34px; }
+.si-receipt h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.1; font-size: clamp(32px, 3.2vw, 55px); letter-spacing: -.045em; margin: 0 0 20px; }
+.ba-page .ba-account-art img { transform: none; filter: none; max-height: 390px; }
+.ba-page .ba-page-intro h1 { margin-bottom: 15px; }
+.ba-page .ba-notice { background: #eceae5; border-left: 2px solid #44484e; }
+@media (max-width: 760px) {
+  .si-page { grid-template-columns: 1fr; gap: 34px; }
+  .si-intro > p { margin: 17px 0 22px; }
+  .si-intro figure { max-width: 100%; }
+  .si-intro figure img { height: clamp(130px, 45vw, 250px); aspect-ratio: auto; }
+  .si-contact figure img, .si-wish figure img { aspect-ratio: 1.75; width: auto; max-width: 100%; height: 130px; }
+  .si-inbox { padding: 0; max-width: 100%; }
+}
+@media (max-width: 380px) { .si-pair { grid-template-columns: 1fr; } }

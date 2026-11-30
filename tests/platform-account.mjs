@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeAccountHandler, seal, unseal, session, BOT } from '../server/platform/account.js';
+import { makeCommunityHandler } from '../server/platform/community.js';
+import { callbackPage, callbackPageHeaders } from '../server/platform/callback-page.js';
+const origin = 'https://sugarat.vercel.app', env = { APP_ORIGIN: origin, SUGARAT_SESSION_SECRET: 'fixture-secret-only-longer-than-thirty-two-characters' };
+const reply = data => Response.json({ code: 0, data });
+const cookie = response => response.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+const request = (path = '', body, cookies, extra = {}) => new Request(origin + '/api/sugarat-account' + path, { method: body ? 'POST' : 'GET', headers: { Origin: origin, ...(cookies ? { Cookie: cookies } : {}), ...extra }, ...(body ? { body: JSON.stringify(body) } : {}) });
+function fixture(overrides = {}) {
+  const calls = [];
+  const send = async (value, init) => {
+    const u = new URL(value); assert.equal(u.origin, 'https://bot.sugarat.ai'); calls.push({ url: u, init });
+    if (overrides[u.pathname]) return overrides[u.pathname](u, init);
+    if (u.pathname.endsWith('/config')) return reply({ auth_server_view_url: 'https://auth.sugarat.ai', client_id: 'fixture-client' });
+    if (u.pathname.endsWith('/login')) return new Response(null, { status: 302, headers: { 'Set-Cookie': 'oauth=fixture-init; HttpOnly', Location: 'https://auth.sugarat.ai/authorize?' + new URLSearchParams({ client_id: 'fixture-client', redirect_uri: u.searchParams.get('redirect_uri'), response_type: 'code', code_challenge_method: 'S256', code_challenge: 'fixture-challenge', state: 'fixture-state' }) } });
+    if (u.pathname.endsWith('/callback')) { assert.equal(init.headers.Cookie, 'oauth=fixture-init'); assert.deepEqual(JSON.parse(init.body), { code: 'fixture-code', state: 'fixture-state', redirect_uri: origin + '/api/sugarat-account/callback' }); return reply({ token: 'fixture-platform-private-token' }); }
+    if (u.pathname === '/api/auth/permissions') { assert.equal(init.headers['X-Token'], 'fixture-platform-private-token'); return reply(['firmware:read']); }
+    throw new Error('Unexpected path');
+  };
+  return { calls, handle: makeAccountHandler(send) };
+}
+test('website OAuth retains initialization cookie, validates state, and commits only an encrypted HttpOnly session', async () => {
+  const f = fixture(), start = await f.handle(request('', { action: 'start' }), env), initial = cookie(start), view = await start.json();
+  assert.equal(view.status, 'waiting-browser'); assert.equal(new URL(view.authorizeUrl).origin, 'https://auth.sugarat.ai'); assert.equal(new URL(view.authorizeUrl).searchParams.get('redirect_uri'), origin + '/api/sugarat-account/callback');
+  assert.match(start.headers.get('Set-Cookie'), /HttpOnly; SameSite=Lax; Max-Age=300; Secure/);
+  const invalid = await f.handle(request('/callback?code=fixture-code&state=wrong', null, initial), env);
+  assert.equal(invalid.status, 400); assert.equal(f.calls.length, 2);
+  const success = await f.handle(request('/callback?code=fixture-code&state=fixture-state', null, initial), env);
+  assert.equal(success.status, 303); assert.equal(success.headers.get('Location'), '/api/sugarat-account/result');
+  assert.equal(success.headers.get('Set-Cookie').includes('fixture-platform-private-token'), false);
+  const grant = cookie(success), restored = await session(request('', null, grant), env);
+  assert.equal(restored.token, 'fixture-platform-private-token');
+  const state = await f.handle(request('', null, grant), env), body = await state.json();
+  assert.equal(body.status, 'signed-in'); assert.equal(JSON.stringify(body).includes('fixture-platform-private-token'), false);
+  const result = await f.handle(request('/result', null, grant), env); assert.match(await result.text(), /Signed in successfully/);
+  const signedOut = await f.handle(request('', { action: 'sign-out' }, grant), env); assert.equal(signedOut.headers.getSetCookie().length, 2); assert.match(signedOut.headers.get('Set-Cookie'), /Max-Age=0/);
+});
+test('website session rejects tampering, wrong purpose, expiry and another origin', async () => {
+  const value = await seal(env, 'session', { origin, token: 'fixture' }, 60);
+  assert.equal((await unseal(env, 'session', value)).token, 'fixture');
+  for (const invalid of ['x' + value, value.slice(0, -8), 'invalid']) assert.equal(await unseal(env, 'session', invalid), null);
+  assert.equal(await unseal(env, 'attempt', value), null);
+  assert.equal(await unseal({ ...env, APP_ORIGIN: 'https://other.example' }, 'session', value), null);
+  assert.equal(await unseal(env, 'session', await seal(env, 'session', { origin }, -1)), null);
+});
+test('foreign origins, absent secret, rejected grants and hostile authorize URLs fail without a session', async () => {
+  const f = fixture();
+  const foreign = request('', { action: 'start' }, null, { Origin: 'https://foreign.example' });
+  assert.equal((await f.handle(foreign, env)).status, 403); assert.equal(f.calls.length, 0);
+  const disabled = await f.handle(request('', { action: 'start' }), { APP_ORIGIN: origin }); assert.equal(disabled.status, 503);
+  const hostile = fixture({ '/api-core/auth/oauth/login': () => new Response(null, { status: 302, headers: { Location: 'https://evil.test/authorize' } }) });
+  assert.equal((await hostile.handle(request('', { action: 'start' }), env)).status, 502);
+  const rejected = fixture({ '/api-core/auth/oauth/callback': () => reply({ wrong: true }) });
+  const start = await rejected.handle(request('', { action: 'start' }), env);
+  const result = await rejected.handle(request('/callback?code=fixture-code&state=fixture-state', null, cookie(start)), env);
+  assert.equal(result.status, 400); assert.equal(result.headers.getSetCookie().some(c => c.startsWith('__Host-sugarat_session=')), false);
+});
+test('account result pages use English and do not need client-side scripts', () => {
+  for (const [outcome, title] of [
+    ['success', 'Signed in successfully'],
+    ['failure', 'Sign-in incomplete'],
+    ['invalid', 'This sign-in link has expired'],
+  ]) {
+    const html = callbackPage(outcome);
+    assert.match(html, /<html lang="en">/);
+    assert.ok(html.includes(`<h1>${title}</h1>`));
+    assert.doesNotMatch(html, /<select|<script|\p{Script=Han}/u);
+  }
+  assert.match(callbackPageHeaders['Content-Security-Policy'], /^default-src 'none'/);
+});
+test('community gateway keeps platform tokens private, binds hardware and rejects stale account writes', async () => {
+  const value = await seal(env, 'session', { origin, token: 'fixture-secret-token', account: 'fixture-account' }, 60);
+  const calls = [], handle = makeCommunityHandler(async (url, init) => { calls.push(url); assert.equal(init.headers['X-Token'], 'fixture-secret-token'); if (url.endsWith('/api/product-hardwares/all')) return reply([{ id: 17, name: 'Sugarat' }]); return reply({ items: [], total: 0, page: 1, page_size: 20 }); });
+  const req = (body, account = 'fixture-account', withCookie = true, from = origin) => new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: from, 'X-Sugarat-Account': account, ...(withCookie ? { Cookie: '__Host-sugarat_session=' + value } : {}) }, body: JSON.stringify(body) });
+  const operation = { method: 'GET', path: '/api/firmware/products?scope=mine&page=1&page_size=20&hardware_id=99' };
+  const response = await handle(req(operation), env); assert.equal(response.status, 200); assert.match(calls[1], /hardware_id=17/); assert.ok(calls.every(value => new URL(value).origin === 'https://bot.sugarat.ai')); assert.equal(JSON.stringify(await response.json()).includes('fixture-secret-token'), false);
+  assert.equal((await handle(req(operation, '', false), env)).status, 401);
+  assert.equal((await handle(req(operation, '', true, 'https://evil.test'), env)).status, 403);
+  for (const path of ['https://evil.test/api/firmware/list', '/api/admin/users', '/api/auth/permissions', '/api/firmware/products?redirect=https://evil.test']) assert.equal((await handle(req({ method: 'GET', path }), env)).status, 400);
+  assert.equal((await handle(req({ method: 'POST', action: 'delete-product', productId: 1 }, 'stale-account'), env)).status, 409);
+});
+test('visitors can read public plays and file tickets, while private operations still require login', async () => {
+  const calls = [], handle = makeCommunityHandler(async (url, init) => {
+    const target = new URL(url);
+    calls.push(target);
+    assert.equal(target.origin, 'https://bot.sugarat.ai');
+    assert.equal(init.method, 'GET');
+    assert.equal(new Headers(init.headers).has('X-Token'), false);
+    assert.equal(new Headers(init.headers).has('Authorization'), false);
+    if (target.pathname === '/api/product-hardwares/all') return reply([{ id: 17, name: 'Sugarat' }]);
+    if (target.pathname === '/api/firmware/7/download-url') return reply({ download_url: 'https://bot.sugarat.ai/files/fixture.bin' });
+    return reply({ items: [] });
+  });
+  const run = input => handle(new Request(origin + '/api/sugarat-community', {
+    method: 'POST', headers: { Origin: origin }, body: JSON.stringify(input),
+  }), {});
+  for (const path of ['/api/firmware/products?scope=all&hardware_id=99', '/api/product-categories/all', '/api/firmware/list?product_id=2', '/api/firmware/7/download-url']) {
+    assert.equal((await run({ method: 'GET', path })).status, 200);
+  }
+  assert.equal(calls[1].searchParams.get('hardware_id'), '17');
+  assert.equal(calls.length, 5);
+  for (const operation of [{ method: 'GET', path: '/api/firmware/products?scope=mine' }, { method: 'GET', path: '/api/products/quota' }, { method: 'POST', action: 'firmware-grant' }]) {
+    const response = await run(operation);
+    assert.equal(response.status, 401); assert.equal((await response.json()).error.code, 'AUTH_REQUIRED');
+  }
+  assert.equal((await run({ method: 'GET', path: '/api/firmware/products?scope=all&scope=mine' })).status, 400);
+  assert.equal((await run({ method: 'GET', path: '/api/admin/users' })).status, 400);
+  assert.equal(calls.length, 5);
+});
+
+test('an expired website session falls back to anonymous public reads but never to private reads', async () => {
+  const value = await seal(env, 'session', { origin, token: 'expired-fixture-token', account: 'fixture-account' }, 60);
+  const identity = [], handle = makeCommunityHandler(async (url, init) => {
+    const token = init.headers['X-Token'];
+    identity.push(token);
+    if (token) return Response.json({ code: 1124, message: 'token expired' });
+    if (url.endsWith('/api/product-hardwares/all')) return reply([{ id: 17, name: 'Sugarat' }]);
+    return reply({ items: [] });
+  });
+  const run = path => handle(new Request(origin + '/api/sugarat-community', {
+    method: 'POST', headers: { Origin: origin, Cookie: '__Host-sugarat_session=' + value }, body: JSON.stringify({ method: 'GET', path }),
+  }), env);
+  assert.equal((await run('/api/firmware/products')).status, 200);
+  assert.deepEqual(identity, ['expired-fixture-token', undefined, undefined]);
+  assert.equal((await run('/api/products/quota')).status, 401);
+  assert.deepEqual(identity, ['expired-fixture-token', undefined, undefined, 'expired-fixture-token']);
+});
+
+test('upload receipts cannot cross accounts or purposes, and mutations never blindly retry', async () => {
+  const value = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);
+  let calls = 0;
+  const handle = makeCommunityHandler(async () => { calls++; return reply({}); });
+  const body = { method: 'POST', action: 'create-firmware', body: { receipt: await seal(env, 'upload', { origin, account: 'other-account', kind: 'firmware' }, 60) } };
+  const response = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, Cookie: '__Host-sugarat_session=' + value, 'X-Sugarat-Account': 'fixture-account' }, body: JSON.stringify(body) }), env);
+  assert.equal(response.status, 400); assert.equal(calls, 0);
+});
+test('only an issued same-account upload receipt can register a firmware version; failures make one request', async () => {
+  const sessionValue = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);
+  const requests = [], handle = makeCommunityHandler(async (url, init) => {
+    requests.push({ url, init });
+    if (url.endsWith('/presigned-put')) return reply({ url: 'https://draft-user.s3.us-east-2.amazonaws.com/community/private/upload.bin?signature=fixture', file_key: 'fixture-key', s3_source: 'fixture-storage' });
+    if (url.includes('/api/firmware/list')) return reply({ items: [] });
+    if (url.endsWith('/api/firmware/create')) { const body = JSON.parse(init.body); assert.equal(body.s3_key, 'fixture-key'); assert.equal(body.product_id, 7); assert.equal(body.file_size, 352); assert.equal(body.version_code, 10000); return Response.json({ code: 99, message: 'Fixture storage failure' }, { status: 502 }); }
+    throw new Error('Unexpected call');
+  });
+  const op = (action, body) => new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, Cookie: '__Host-sugarat_session=' + sessionValue, 'X-Sugarat-Account': 'fixture-account' }, body: JSON.stringify({ method: 'POST', action, body }) });
+  const grantResponse = await handle(op('firmware-grant', { product_id: 7, filename: 'test.bin', file_size: 352 }), env), grant = (await grantResponse.json()).data;
+  assert.equal(grantResponse.status, 200); assert.ok(grant.receipt);
+  const result = await handle(op('create-firmware', { receipt: grant.receipt, version: '1.0.0', project: 'TEST_PLAY', md5: 'a'.repeat(32), sha256: 'b'.repeat(64), changelog: 'Fixture release' }), env);
+  assert.equal(result.status, 502); assert.match((await result.json()).error.message, /Fixture storage failure/);
+  assert.equal(requests.filter(r => r.url.endsWith('/api/firmware/create')).length, 1);
+});
+test('the local callback stays on the explicitly authorized fixed port', async () => {
+  let callback;
+  const handle = makeAccountHandler(async (url) => {
+    const u = new URL(url);
+    if (u.pathname.endsWith('/config')) return reply({ auth_server_view_url: 'https://auth.sugarat.ai', client_id: 'fixture' });
+    callback = u.searchParams.get('redirect_uri');
+    return new Response(null, { status: 302, headers: { Location: 'https://auth.sugarat.ai/authorize?' + new URLSearchParams({ client_id: 'fixture', redirect_uri: callback, response_type: 'code', code_challenge_method: 'S256', code_challenge: 'fixture', state: 'fixture' }) } });
+  });
+  const localOrigin = 'http://127.0.0.1:57439', request = new Request(localOrigin + '/api/sugarat-account', { method: 'POST', headers: { Origin: localOrigin }, body: JSON.stringify({ action: 'start' }) });
+  const response = await handle(request, { ...env, APP_ORIGIN: localOrigin });
+  assert.equal(response.status, 200); assert.equal(callback, localOrigin + '/api/sugarat-account/callback');
+  assert.match(response.headers.get('Set-Cookie'), /^sugarat_attempt=/); assert.equal(response.headers.get('Set-Cookie').includes('; Secure'), false);
+});
+test('server accepts the observed platform R2 domain and reports only safe origin metadata for unknown storage', async () => {
+  const {storageUrl}=await import('../server/platform/community.js');
+  const url='https://pub-e9213ff7ca1945e29da8264df7d7b5df.r2.dev/bot/firmwares/official/test.bin';
+  assert.equal(storageUrl(url),url);
+  assert.equal(storageUrl('https://bot.sugarat.ai/files/test.bin'), 'https://bot.sugarat.ai/files/test.bin');
+  assert.throws(() => storageUrl('https://bot.sugarat.ai.evil.test/files/test.bin'), /Unrecognized/);
+  try {storageUrl('https://unreviewed.example/private/file.bin?signature=do-not-print');assert.fail('Must reject');}
+  catch(error){assert.match(error.message,/unreviewed.example/);assert.equal(error.message.includes('do-not-print'),false);assert.equal(error.message.includes('/private'),false);}
+});
+test('gateway accepts the exact observed R2 signature endpoint without altering the signed URL', async()=>{
+ const {storageUrl}=await import('../server/platform/community.js');
+ const value='https://48badfe5cd1e197e14f288aa45ef8b04.r2.cloudflarestorage.com/fixture-bucket/bot/app.bin?X-Amz-Signature=fixture%2Bsignature';
+ assert.equal(storageUrl(value),value);
+ assert.throws(()=>storageUrl(value.replace('48badfe5cd1e197e14f288aa45ef8b04','other-account')),/Unrecognized/);
+});

@@ -1,0 +1,121 @@
+/* A time study for the circular Sugar At display. */
+sugar-time-dial {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 50%;
+  contain: layout paint;
+  background: #173348;
+}
+sugar-time-dial::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 26% 15%, #dae9e714, transparent 52%),
+    repeating-radial-gradient(ellipse 78% 93% at 51% 53%, #0615213d 0 .14%, #bcd0d822 .22%, transparent .35% .83%),
+    conic-gradient(from 207deg at 50% 52%, #102232 0deg, #294353 42deg, #607887 75deg, #334c61 95deg, #172d45 131deg, #0a1a2c 173deg, #20364f 213deg, #566f85 251deg, #324b61 276deg, #0e2234 321deg, #102232);
+  box-shadow: inset 0 0 0 1px #dceeff78, inset 0 0 9px 2px #020c1dbb;
+}
+sugar-time-dial .sf-track {
+  position: absolute;
+  inset: 2.7%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -.32deg, #e2e8e9c7 0 .64deg, transparent .64deg 6deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 95%, black 96%);
+  mask-image: radial-gradient(closest-side, transparent 95%, black 96%);
+}
+sugar-time-dial .sf-hours,
+sugar-time-dial .sf-hands,
+sugar-time-dial .sf-hours i,
+sugar-time-dial .sf-hands i {position: absolute; inset: 0; pointer-events: none}
+sugar-time-dial .sf-hours i {transform: rotate(var(--hour-mark))}
+sugar-time-dial .sf-hours i::before {
+  content: "";
+  position: absolute;
+  left: 49.28%;
+  top: 7%;
+  width: 1.44%;
+  height: 7.2%;
+  background: linear-gradient(90deg, #8396a4 0 16%, #e9eadd 20% 62%, #a8bac2 68% 81%, #61798c 85%);
+  box-shadow: 1px 1px 1px #020e1a8f;
+}
+sugar-time-dial .sf-hours i:nth-child(3n + 1)::before {height: 9%; width: 1.8%; left: 49.1%}
+sugar-time-dial .sf-hours i:first-child::before {
+  left: 47.7%;
+  width: 4.6%;
+  background: linear-gradient(90deg, #c6cfcc 0 12%, #f6f0dc 12% 35%, transparent 35% 65%, #d1d6d1 65% 80%, #f6f0dc 80%);
+  box-shadow: none;
+}
+sugar-time-dial .sf-hour {transform: rotate(var(--hour, 300deg))}
+sugar-time-dial .sf-minute {transform: rotate(var(--minute, 60deg))}
+sugar-time-dial .sf-second {transform: rotate(var(--second, 174deg))}
+sugar-time-dial .sf-hour::before, sugar-time-dial .sf-minute::before {
+  content: "";
+  position: absolute;
+  background: linear-gradient(90deg,#c9d3cf 0 47%,#f5f3df 50% 76%,#b0c0cd 97%);
+  clip-path: polygon(50% 0, 100% 18%, 75% 98%, 25% 100%, 0 18%);
+}
+sugar-time-dial .sf-hour::before {top: 21.8%; left: 47.95%; width: 4.1%; height: 30.2%}
+sugar-time-dial .sf-minute::before {top: 12.8%; left: 48.6%; width: 2.8%; height: 39.4%}
+sugar-time-dial .sf-second::before {
+  content: "";
+  position: absolute;
+  top: 5.6%;
+  left: 49.7%;
+  width: .6%;
+  height: 53%;
+  border-radius: 100%;
+  background: #89dbff;
+}
+sugar-time-dial .sf-second::after {
+  content: "";
+  position: absolute;
+  left: 49.04%;
+  top: 55.2%;
+  width: 1.92%;
+  height: 4.9%;
+  border-radius: 35%;
+  background: #8edcff;
+}
+sugar-time-dial .sf-hands::after {
+  content: "";
+  position: absolute;
+  top: 48.2%;
+  left: 48.2%;
+  width: 3.6%;
+  height: 3.6%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 23%, #fffcdf, #bdc6c2 37%, #526473 71%, #9daeb9 86%);
+  box-shadow: 0 1px 2px #04101b;
+}
+@media (prefers-reduced-motion: reduce) {
+  sugar-time-dial .sf-second {display: none}
+}
+sugar-time-dial[tone="silver"] {background: #cdd3d1}
+sugar-time-dial[tone="silver"]::before {
+  background:
+    repeating-radial-gradient(ellipse 78% 93% at 51% 53%, #33495829 0 .14%, #ffffff3b .22%, transparent .35% .83%),
+    conic-gradient(from 207deg at 50% 52%, #a6b0b5 0deg, #d4d9d6 42deg, #f2f0e7 75deg, #d6d9d5 95deg, #b1bdc3 134deg, #a6b0b6 179deg, #c0c9cd 214deg, #f1f0e9 250deg, #d6dcd9 276deg, #a5b3bb 319deg, #a6b0b5);
+  box-shadow: inset 0 0 0 1px #edf3f0ad, inset 0 0 8px 1px #52636c9c;
+}
+sugar-time-dial[tone="silver"] .sf-track {
+  background: repeating-conic-gradient(from -.32deg, #213a4bb8 0 .64deg, transparent .64deg 6deg)
+}
+sugar-time-dial[tone="silver"] .sf-hours i::before {
+  background: linear-gradient(90deg,#697d87 0 16%,#102b3d 20% 62%,#2e4859 68% 81%,#869498 85%);
+  box-shadow: 1px 1px 1px #ffffff94;
+}
+sugar-time-dial[tone="silver"] .sf-hours i:first-child::before {
+  background: linear-gradient(90deg,#667985 0 12%,#122c3e 12% 35%,transparent 35% 65%,#48606d 65% 80%,#102537 80%);
+  box-shadow: none;
+}
+sugar-time-dial[tone="silver"] :is(.sf-hour,.sf-minute)::before {
+  background: linear-gradient(90deg,#122c3e 0 47%,#456274 50% 76%,#233c4f 97%);
+}
+sugar-time-dial[tone="silver"] .sf-second::before,
+sugar-time-dial[tone="silver"] .sf-second::after {background: #0057af}

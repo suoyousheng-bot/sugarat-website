@@ -1,0 +1,12 @@
+/* Keep the record prompt clear of the two converging cherry stems. */
+#sugar-cherry-spin [data-scene="record"] .sp-top {
+  top: 8.2%;
+  left: 50%;
+  width: max-content;
+  max-width: 77%;
+  transform: translateX(-50%);
+  padding: 1.7% 4.3% 1.45%;
+  border-radius: 1.5cqw;
+  background: #faedc9;
+  text-align: center;
+}

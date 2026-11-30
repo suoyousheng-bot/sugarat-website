@@ -1,0 +1,6 @@
+Official TiDB logo files, downloaded 2026-10-26.
+Source page: https://www.pingcap.com/ko/tidb-brand-guidelines/
+Official asset pack: https://static.pingcap.com/files/2024/09/26051203/TiDB-Logo-Symbol.zip
+Original SVG paths: TiDB Logo + Symbol/1. Logo/SVG/TiDB-Logo-Full-Pos-RGB.svg; TiDB-Logo-Full-Rev-RGB.svg
+Files are unmodified official SVGs. Positive version: red symbol + dark wordmark. Reverse version: red symbol + white wordmark.
+Use only to identify the user-confirmed partnership. Retain proportions, colors and clear space.
