@@ -72,7 +72,7 @@ test('startup logs redact network secrets and match the observed physical startu
   assert.equal(redactStartupLine('password=private-value'), '[sensitive startup line redacted]');
   assert.equal(redactStartupLine('station https://example.test/?token=private-value'), '[sensitive startup line redacted]');
   assert.equal(redactStartupLine('source https://example.test/file'), 'source [URL redacted]');
-  const actual = await readFile(new URL('../docs/validation/black-screen-passive-2026-11-13.log', import.meta.url), 'utf8');
+  const actual = await readFile(new URL('./fixtures/radio-startup-excerpt.txt', import.meta.url), 'utf8');
   assert.equal(startupEvidence(actual, identity).started, true);
 });
 test('only esptool handshake failures ask for manual download mode', () => {
