@@ -1,5 +1,7 @@
 # Sugar At 网站部署交接
 
+官网日常开发从 `main` 创建任务分支，通过 PR 审查后合并。命令和可转发给同事或 Agent 的提示词见 [官网协作说明](CONTRIBUTING.md)。线上构建使用 `npm run build:vercel`，具体发布入口见 [Vercel 发布说明](docs/redesign-launch.md)。
+
 2026-11-17：已增加 Shopify 商品与结账接入，配置、商品 SKU 映射和验收边界见 [Shopify integration](docs/shopify-integration.md)。使用真实 Shopify 配置时，旧静态报价不作为可购买价格；未上架商品与缺货商品不能购买。
 
 2026-11-12 本地开发更新：英文开发者页和真实玩法社区入口已加入，浏览器安装流程使用 Web Serial。最新来源、构建和验证边界见 [Web community implementation](docs/web-community.md)。下文 v9 为原始导出记录，不表示本地更新已发布。
