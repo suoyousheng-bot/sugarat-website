@@ -1,3 +1,4 @@
+import { trustedPlatformStorage } from '../../src/shared/platform-storage.js';
 import { checkedCreatorLinks, versionCodeInUse, duplicateVersionMessage } from '../../src/shared/personal-play-fields.js';
 import { BOT, PlatformError, json, session, requireSameOrigin, boundedJson, platformData, seal, unseal } from './account.js';
 const id = value => Number.isSafeInteger(Number(value)) && Number(value) > 0;
@@ -5,7 +6,7 @@ const string = (value, max, required = false) => { if (typeof value !== 'string'
 export function storageUrl(value) {
   let url; try { url = new URL(value); } catch { throw new PlatformError('Invalid storage address.', 502); }
   // The platform supplies these file URLs. File transfers omit platform credentials.
-  if (url.protocol !== 'https:' || url.username || url.password || url.port || !(url.hostname === 'draft-user.s3.us-east-2.amazonaws.com' || url.origin === BOT || url.hostname === 'pub-e9213ff7ca1945e29da8264df7d7b5df.r2.dev' || url.hostname === '48badfe5cd1e197e14f288aa45ef8b04.r2.cloudflarestorage.com')) throw new PlatformError(`Unrecognized platform storage service (${url.protocol}//${url.hostname}${url.port ? ':' + url.port : ''}).`, 502);
+  if (!trustedPlatformStorage(url)) throw new PlatformError(`Unrecognized platform storage service (${url.protocol}//${url.hostname}${url.port ? ':' + url.port : ''}).`, 502);
   return url.href;
 }
 export function makeCommunityHandler(send = fetch) {

@@ -1,3 +1,4 @@
+import { trustedPlatformStorage } from '../shared/platform-storage.js';
 import { versionCodeInUse, duplicateVersionMessage } from '../shared/personal-play-fields.js';
 import { accountState, requireSignIn, refreshAccount } from './platform-account.js';
 export async function bot(operation, signal) {
@@ -20,7 +21,7 @@ export async function productPage(query = {}, signal) {
 export const versions = async (id, signal) => (await readBot(`/api/firmware/list?product_id=${id}&page=1&page_size=100`, signal)).items;
 export function checkedStorage(value) {
   const url = new URL(value);
-  if (url.protocol !== 'https:' || url.username || url.password || url.port || !['draft-user.s3.us-east-2.amazonaws.com', 'bot.sugarat.ai', 'pub-e9213ff7ca1945e29da8264df7d7b5df.r2.dev', '48badfe5cd1e197e14f288aa45ef8b04.r2.cloudflarestorage.com'].includes(url.hostname)) throw new Error('Unrecognized firmware storage service.');
+  if (!trustedPlatformStorage(url)) throw new Error('Unrecognized firmware storage service.');
   return url.href;
 }
 export async function putUpload(url, bytes, type, signal) {

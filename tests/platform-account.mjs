@@ -249,3 +249,30 @@ test('registration refuses a rejected duplicate on a later page without creating
   assert.equal(result.status, 409); const error = (await result.json()).error;
   assert.equal(error.code, 'FIRMWARE_VERSION_EXISTS'); assert.match(error.message, /Rejected versions are retained/); assert.equal(created, 0);
 });
+
+test('regional S3 upload addresses preserve signatures and stay restricted to the platform bucket', async () => {
+  const { checkedStorage, putUpload } = await import('../src/web/platform-client.js');
+  const url = 'https://s3.us-east-2.amazonaws.com/draft-user/bot/firmwares/app.bin?X-Amz-Signature=fixture%2Bsignature&part=1';
+  for (const validate of [storageUrlForTest, checkedStorage]) assert.equal(await validate(url), url);
+  for (const invalid of [url.replace('/draft-user/', '/another-bucket/'), url.replace('/draft-user/', '/draft-user-copy/'), url.replace('/draft-user/', '/draft-user%2F/'), url.replace('s3.us-east-2.amazonaws.com', 's3.us-east-2.amazonaws.com.evil.test'), url.replace('https:', 'http:'), url.replace('https://', 'https://name:secret@'), url.replace('.com/', '.com:444/')]) {
+    assert.throws(() => checkedStorage(invalid), /Unrecognized/);
+    await assert.rejects(() => storageUrlForTest(invalid), /Unrecognized/);
+  }
+  const original = globalThis.fetch; let sent;
+  globalThis.fetch = async (address, init) => { sent = { address, init }; return new Response(null, { status: 200 }); };
+  try { await putUpload(url, new Uint8Array([1, 2]), 'application/octet-stream', new AbortController().signal); }
+  finally { globalThis.fetch = original; }
+  assert.equal(sent.address, url); assert.equal(sent.init.method, 'PUT'); assert.equal(sent.init.credentials, 'omit'); assert.equal(sent.init.redirect, 'error');
+});
+async function storageUrlForTest(value) { return (await import('../server/platform/community.js')).storageUrl(value); }
+
+test('the upload gateway issues receipts for regional S3 cover and firmware grants', async () => {
+  const grant = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);
+  const base = 'https://s3.us-east-2.amazonaws.com/draft-user/bot/';
+  const handle = makeCommunityHandler(async (url) => reply({ url: base + 'upload.bin?X-Amz-Signature=fixture%2Bsignature', file_url: base + 'products/covers/cover.jpg', file_key: 'bot/upload.bin', s3_source: 's3' }));
+  for (const action of ['cover-grant', 'firmware-grant']) {
+    const response = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + grant }, body: JSON.stringify({ method: 'POST', action, body: { product_id: 7, filename: action === 'cover-grant' ? 'cover.jpg' : 'app.bin', file_size: 352 } }) }), env);
+    assert.equal(response.status, 200); const data = (await response.json()).data;
+    assert.equal(data.url, base + 'upload.bin?X-Amz-Signature=fixture%2Bsignature'); assert.ok(data.receipt);
+  }
+});
