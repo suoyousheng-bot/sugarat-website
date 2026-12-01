@@ -200,6 +200,7 @@ test('a personal draft saves without firmware or complete publishing fields but 
   const calls = [], handle = makeCommunityHandler(async (url, init) => {
     calls.push({ url, init });
     if (url.endsWith('/api/product-hardwares/all')) return reply([{ id: 17, name: 'Sugarat' }]);
+    if (url.endsWith('/api/product-categories/all')) return reply([{ id: 1, name: 'Music' }]);
     return reply({ id: 7, ...JSON.parse(init.body) });
   });
   const save = body => handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + value }, body: JSON.stringify({ method: 'POST', action: 'save-product', body }) }), env);
@@ -209,17 +210,15 @@ test('a personal draft saves without firmware or complete publishing fields but 
   assert.equal((await save({ ...draft, saveDraft: false })).status, 400);
   assert.equal((await save({ ...draft, name: '' })).status, 400);
   assert.equal((await save({ ...draft, category_id: 0 })).status, 400);
+  assert.equal((await save({ ...draft, category_id: 99 })).status, 400);
+  assert.equal((await save({ ...draft, extra_info: { play: { ...draft.extra_info.play, category: { kind: 'preset', id: 'games' } } } })).status, 400);
 });
 
-test('creator links and categories match the desktop field values and validation', async () => {
-  const { checkedCreatorLinks, checkedCategory } = await import('../src/shared/personal-play-fields.js');
+test('creator links match the desktop field values and validation', async () => {
+  const { checkedCreatorLinks } = await import('../src/shared/personal-play-fields.js');
   assert.deepEqual(checkedCreatorLinks([{ platform: 'github', url: 'github.com/maker' }]), [{ platform: 'github', url: 'https://github.com/maker' }]);
-  assert.deepEqual(checkedCategory({ kind: 'preset', id: 'games' }), { kind: 'preset', id: 'games' });
-  assert.deepEqual(checkedCategory({ kind: 'custom', name: ' My category ' }), { kind: 'custom', name: 'My category' });
   for (const row of [{ platform: 'github', url: 'https://evil.test/maker' }, { platform: 'github', url: 'https://github.com' }, { platform: 'website', url: 'http://example.com' }, { platform: 'website', url: 'https://name:secret@example.com' }]) assert.throws(() => checkedCreatorLinks([row]));
   assert.throws(() => checkedCreatorLinks([{ platform: 'website', url: 'https://example.com' }, { platform: 'website', url: 'https://other.example.com' }]));
-  assert.throws(() => checkedCategory({ kind: 'preset', id: 'invented' }));
-  assert.throws(() => checkedCategory({ kind: 'custom', name: 'x\ny' }));
 });
 test('firmware registration carries the reviewed creator links with desktop OTA fields', async () => {
   const grant = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);

@@ -1,5 +1,4 @@
 /** Field values and validation matching the Sugarat IDE personal-play editor. */
-export const categoryPresets = [['pixel', 'Pixel characters'], ['games', 'Games & interaction'], ['weather', 'Weather & calendar'], ['productivity', 'Productivity'], ['status', 'Desktop information'], ['smart-home', 'Smart home'], ['sensors', 'Sensors'], ['education', 'Learning & science'], ['art', 'Creative art'], ['utilities', 'Utilities']];
 export const creatorPlatforms = { youtube: ['youtube.com'], instagram: ['instagram.com'], tiktok: ['tiktok.com'], github: ['github.com'], facebook: ['facebook.com'], reddit: ['reddit.com'], x: ['x.com', 'twitter.com'], website: [] };
 export function checkedCreatorLinks(rows = []) {
   if (!Array.isArray(rows) || rows.length > 3) throw new Error('Add up to 3 creator links.');
@@ -14,10 +13,4 @@ export function checkedCreatorLinks(rows = []) {
   });
   if (new Set(links.map(row => row.platform)).size !== links.length) throw new Error('Use each creator platform only once.');
   return links;
-}
-export function checkedCategory(value) {
-  if (value == null) return null;
-  if (value.kind === 'preset' && categoryPresets.some(([id]) => id === value.id)) return { kind: 'preset', id: value.id };
-  if (value.kind === 'custom' && typeof value.name === 'string' && value.name.trim().length > 0 && value.name.trim().length <= 30 && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value.name.trim())) return { kind: 'custom', name: value.name.trim() };
-  throw new Error('Choose a category or enter a custom name of up to 30 characters.');
 }
