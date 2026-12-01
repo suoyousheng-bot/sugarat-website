@@ -1,4 +1,4 @@
-import { checkedCreatorLinks } from '../../src/shared/personal-play-fields.js';
+import { checkedCreatorLinks, versionCodeInUse, duplicateVersionMessage } from '../../src/shared/personal-play-fields.js';
 import { BOT, PlatformError, json, session, requireSameOrigin, boundedJson, platformData, seal, unseal } from './account.js';
 const id = value => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 const string = (value, max, required = false) => { if (typeof value !== 'string' || value.length > max || required && !value.trim()) throw new PlatformError('Please check the required fields and text limits.'); return value.trim(); };
@@ -100,6 +100,14 @@ export function makeCommunityHandler(send = fetch) {
         try { creatorLinks = checkedCreatorLinks(body.creatorLinks); } catch (error) { throw new PlatformError(error.message); }
         if (body.project === 'SDGOODS_LAUNCHER') throw new PlatformError('The launcher is not a personal application.');
         const code = Number(match[1]) * 10000 + Number(match[2]) * 100 + Number(match[3]);
+        let count = 0;
+        for (let page = 1; ; page++) {
+          const history = await call(`/api/firmware/list?product_id=${receipt.product_id}&page=${page}&page_size=100`);
+          if (!Array.isArray(history?.items) || !Number.isSafeInteger(history.total)) throw new PlatformError('Could not check existing firmware versions.', 502);
+          if (versionCodeInUse(history.items, code)) throw new PlatformError(duplicateVersionMessage(version), 409, 'FIRMWARE_VERSION_EXISTS');
+          count += history.items.length;
+          if (!history.items.length || count >= history.total) break;
+        }
         data = await call('/api/firmware/create', 'POST', { product_id: receipt.product_id, version, version_code: code, firmware_type: 'ota', flash_address: '0x10000', file_name: receipt.filename,
           file_size: receipt.file_size, file_md5: body.md5, s3_key: receipt.file_key, s3_source: receipt.s3_source, changelog: string(body.changelog, 2000, true), is_forced: false, min_support_version: null,
           is_public: body.isPublic === true, extra_info: { sha256: body.sha256, app_project: body.project, ...(body.creatorLinks === undefined ? {} : { creator_links: creatorLinks }) } });

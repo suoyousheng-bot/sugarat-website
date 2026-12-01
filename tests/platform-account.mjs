@@ -90,7 +90,7 @@ test('visitors can read public plays and file tickets, while private operations 
     assert.equal(new Headers(init.headers).has('Authorization'), false);
     if (target.pathname === '/api/product-hardwares/all') return reply([{ id: 17, name: 'Sugarat' }]);
     if (target.pathname === '/api/firmware/7/download-url') return reply({ download_url: 'https://bot.sugarat.ai/files/fixture.bin' });
-    return reply({ items: [] });
+    return reply({ items: [], total: 0 });
   });
   const run = input => handle(new Request(origin + '/api/sugarat-community', {
     method: 'POST', headers: { Origin: origin }, body: JSON.stringify(input),
@@ -116,7 +116,7 @@ test('an expired website session falls back to anonymous public reads but never 
     identity.push(token);
     if (token) return Response.json({ code: 1124, message: 'token expired' });
     if (url.endsWith('/api/product-hardwares/all')) return reply([{ id: 17, name: 'Sugarat' }]);
-    return reply({ items: [] });
+    return reply({ items: [], total: 0 });
   });
   const run = path => handle(new Request(origin + '/api/sugarat-community', {
     method: 'POST', headers: { Origin: origin, Cookie: '__Host-sugarat_session=' + value }, body: JSON.stringify({ method: 'GET', path }),
@@ -140,7 +140,7 @@ test('only an issued same-account upload receipt can register a firmware version
   const requests = [], handle = makeCommunityHandler(async (url, init) => {
     requests.push({ url, init });
     if (url.endsWith('/presigned-put')) return reply({ url: 'https://draft-user.s3.us-east-2.amazonaws.com/community/private/upload.bin?signature=fixture', file_key: 'fixture-key', s3_source: 'fixture-storage' });
-    if (url.includes('/api/firmware/list')) return reply({ items: [] });
+    if (url.includes('/api/firmware/list')) return reply({ items: [], total: 0 });
     if (url.endsWith('/api/firmware/create')) { const body = JSON.parse(init.body); assert.equal(body.s3_key, 'fixture-key'); assert.equal(body.product_id, 7); assert.equal(body.file_size, 352); assert.equal(body.version_code, 10000); return Response.json({ code: 99, message: 'Fixture storage failure' }, { status: 502 }); }
     throw new Error('Unexpected call');
   });
@@ -216,6 +216,7 @@ test('a personal draft saves without firmware or complete publishing fields but 
 
 test('creator links match the desktop field values and validation', async () => {
   const { checkedCreatorLinks } = await import('../src/shared/personal-play-fields.js');
+  assert.deepEqual(checkedCreatorLinks([{ platform: 'youtube', url: '@maker' }]), [{ platform: 'youtube', url: 'https://youtube.com/@maker' }]);
   assert.deepEqual(checkedCreatorLinks([{ platform: 'github', url: 'github.com/maker' }]), [{ platform: 'github', url: 'https://github.com/maker' }]);
   for (const row of [{ platform: 'github', url: 'https://evil.test/maker' }, { platform: 'github', url: 'https://github.com' }, { platform: 'website', url: 'http://example.com' }, { platform: 'website', url: 'https://name:secret@example.com' }]) assert.throws(() => checkedCreatorLinks([row]));
   assert.throws(() => checkedCreatorLinks([{ platform: 'website', url: 'https://example.com' }, { platform: 'website', url: 'https://other.example.com' }]));
@@ -225,11 +226,26 @@ test('firmware registration carries the reviewed creator links with desktop OTA 
   const receipt = await seal(env, 'upload', { origin, account: 'fixture-account', kind: 'firmware', product_id: 7, filename: 'app.bin', file_size: 352, file_key: 'fixture/app.bin', s3_source: 'r2' }, 60);
   const calls = [], handle = makeCommunityHandler(async (url, init) => {
     calls.push({ url, init });
-    if (url.includes('/api/firmware/list?')) return reply({ items: [] });
+    if (url.includes('/api/firmware/list?')) return reply({ items: [], total: 0 });
     return reply({ id: 9, review_status: 'pending' });
   });
   const links = [{ platform: 'github', url: 'https://github.com/maker' }];
   const result = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + grant }, body: JSON.stringify({ method: 'POST', action: 'create-firmware', body: { receipt, version: '1.2.3', project: 'APP', md5: 'a'.repeat(32), sha256: 'b'.repeat(64), changelog: 'New version', isPublic: true, creatorLinks: links } }) }), env);
   assert.equal(result.status, 200);
   assert.deepEqual(JSON.parse(calls.find(call => call.url.endsWith('/api/firmware/create')).init.body), { product_id: 7, version: '1.2.3', version_code: 10203, firmware_type: 'ota', flash_address: '0x10000', file_name: 'app.bin', file_size: 352, file_md5: 'a'.repeat(32), s3_key: 'fixture/app.bin', s3_source: 'r2', changelog: 'New version', is_forced: false, min_support_version: null, is_public: true, extra_info: { sha256: 'b'.repeat(64), app_project: 'APP', creator_links: links } });
+});
+
+test('registration refuses a rejected duplicate on a later page without creating another version', async () => {
+  const grant = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);
+  const receipt = await seal(env, 'upload', { origin, account: 'fixture-account', kind: 'firmware', product_id: 7, filename: 'app.bin', file_size: 352, file_key: 'fixture/app.bin', s3_source: 'r2' }, 60);
+  let created = 0;
+  const handle = makeCommunityHandler(async (url, init) => {
+    const u = new URL(url);
+    if (u.pathname === '/api/firmware/list') return reply({ items: u.searchParams.get('page') === '1' ? [{ version_code: 10000 }] : [{ version_code: 20000, review_status: 'rejected' }], total: 2 });
+    if (u.pathname === '/api/firmware/create') { created++; return reply({ id: 100 }); }
+    throw new Error('Unexpected endpoint');
+  });
+  const result = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + grant }, body: JSON.stringify({ method: 'POST', action: 'create-firmware', body: { receipt, version: '2.0.0', project: 'APP', md5: 'a'.repeat(32), sha256: 'b'.repeat(64), changelog: 'Retry', isPublic: true } }) }), env);
+  assert.equal(result.status, 409); const error = (await result.json()).error;
+  assert.equal(error.code, 'FIRMWARE_VERSION_EXISTS'); assert.match(error.message, /Rejected versions are retained/); assert.equal(created, 0);
 });

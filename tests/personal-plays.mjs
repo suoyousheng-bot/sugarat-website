@@ -31,3 +31,18 @@ test('personal inventory follows product and version pages and excludes versions
     assert.ok(requested.filter(path => path.pathname.endsWith('/products')).every(path => path.searchParams.get('scope') === 'mine'));
   } finally { globalThis.fetch = original; }
 });
+
+test('BIN preflight includes rejected versions and allows an unused integer code', async () => {
+  const { verifyNewVersion } = await import('../src/web/platform-client.js');
+  const original = globalThis.fetch; const pages = [];
+  globalThis.fetch = async (url, init) => {
+    const path = new URL(JSON.parse(init.body).path, 'https://fixture.test');
+    const page = Number(path.searchParams.get('page')); pages.push(page);
+    return Response.json({ data: { items: page === 1 ? [{ version_code: 10000, review_status: 'approved' }] : [{ version_code: 20000, review_status: 'rejected' }], total: 2 } });
+  };
+  try {
+    await assert.rejects(() => verifyNewVersion(7, { versionCode: 20000, version: '2.0.0-beta.1' }, new AbortController().signal), error => error.code === 'FIRMWARE_VERSION_EXISTS' && /rebuild/.test(error.message));
+    assert.deepEqual(pages, [1, 2]);
+    await verifyNewVersion(7, { versionCode: 20001, version: '2.0.1' }, new AbortController().signal);
+  } finally { globalThis.fetch = original; }
+});

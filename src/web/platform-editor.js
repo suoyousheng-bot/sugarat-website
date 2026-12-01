@@ -1,9 +1,9 @@
 import { creatorPlatforms, checkedCreatorLinks } from '../shared/personal-play-fields.js';
 import { isLauncherPlay, launcherUsbOnly } from './firmware-kind.js';
 import { modal } from './community-ui.js';
-import { esc, detail } from './community-client.js';
+import { esc, safeUrl } from './community-client.js';
 import { accountState, refreshAccount, redirectToSignIn, onAccount } from './platform-account.js';
-import { readBot, writeBot, versions, putUpload } from './platform-client.js';
+import { readBot, writeBot, versions, putUpload, verifyNewVersion } from './platform-client.js';
 import { applicationIdentity, validateApplication, sha, md5hex } from './firmware-validation.js';
 const licenses = [['', 'Choose a license'], ['mit', 'MIT'], ['apache', 'Apache 2.0'], ['personal', 'Personal use']];
 export async function inspectUpload(file) {
@@ -38,14 +38,136 @@ export async function openEditor(product) {
   let productId = raw?.id, originalKey = raw?.product_key, busy = false, uncertain = false, hasCover = Boolean(raw?.icon_url);
   let catalogCategories = [];
   const creatorRows = Array.from({ length: 3 }, (_, index) => { const link = play.creator_links?.[index] || {}; return `<div class="platform-creator-row"><select name="creatorPlatform${index}" aria-label="Creator link ${index + 1} platform"><option value="">Choose platform</option>${Object.keys(creatorPlatforms).map(key => `<option value="${key}" ${link.platform === key ? 'selected' : ''}>${key === 'x' ? 'X / Twitter' : key[0].toUpperCase() + key.slice(1)}</option>`).join('')}</select><input name="creatorUrl${index}" aria-label="Creator link ${index + 1} URL" maxlength="500" placeholder="https://…" value="${esc(link.url || '')}"></div>`; }).join('');
-  const input = (name, label, value, max, required = true, textarea = false) => `<label>${label}${textarea ? `<textarea name="${name}" maxlength="${max}" ${required ? 'required' : ''} rows="${max > 2000 ? 6 : 3}">${esc(value || '')}</textarea>` : `<input name="${name}" maxlength="${max}" value="${esc(value || '')}" ${required ? 'required' : ''}>`}</label>`;
-  const dialog = modal(`<div class="live-dialog-body"><p class="dev-eyebrow">MY PLAYS / SUGARAT PLATFORM</p><h2>${productId ? 'Edit your play.' : 'Share a new play.'}</h2><p>One play, multiple firmware versions. Public releases enter platform review.</p><form class="platform-play-form">${input('title', 'Title · up to 100 characters', raw?.name, 100)}${input('summary', 'Summary · up to 500 characters', raw?.description, 500, true, true)}<label>Category<select name="category" required><option value="">Loading categories…</option></select></label>${input('content', 'About this play · Markdown', play.content, 20000, true, true)}${input('requirements', 'Hardware and setup requirements', play.requirements, 2000, true, true)}${input('testing', 'Testing · describe only what was verified', play.testing, 2000, true, true)}<label>License<select name="license" required>${licenses.map(([v, label]) => `<option value="${v}" ${play.license === v ? 'selected' : ''}>${label}</option>`).join('')}</select></label>${input('tags', 'Tags · comma-separated, up to 5', (play.tags || []).join(', '), 104, false)}${input('source', 'Source repository · HTTPS, optional', play.source_url, 500, false)}<fieldset class="platform-creator-links"><legend>Creator links · optional, up to 3</legend><p>These links are included with each version for review.</p>${creatorRows}</fieldset><label>Cover · PNG, JPG or WebP · up to 5 MB · 300 × 300 JPEG<input name="cover" type="file" accept="image/png,image/jpeg,image/webp" ${raw?.icon_url ? '' : 'required'}></label>${raw?.icon_url ? '<p>Leave the cover empty to keep the current image.</p>' : ''}<hr><h3>${productId ? 'Upload a new version' : 'First firmware version'}</h3><label>Application BIN · ESP32-S3<input name="firmware" type="file" accept=".bin" required></label><p data-image-facts role="status">The embedded firmware identity, version, checksum and digest are checked before upload.</p>${input('changelog', 'Release notes · required when uploading a BIN', '', 2000, false, true)}<label class="platform-check"><input name="public" type="checkbox"> Submit this version for public review</label><button class="dev-button dev-border" type="submit" value="draft" formnovalidate>Save draft</button><button class="dev-button dev-dark" type="submit" value="release">${productId ? 'Upload new version' : 'Create play & upload version'}</button><p role="status" data-save-status></p></form>${productId ? '<section class="platform-versions"><h3>All versions & review status</h3><div data-versions>Loading versions…</div></section><button class="dev-button dev-border" data-delete-play>Delete this play</button><div data-delete-confirm hidden><p>This permanently deletes the play and its platform records. Continue?</p><button class="dev-button dev-dark" data-confirm-delete>Delete permanently</button><button class="dev-button dev-border" data-cancel-delete>Keep this play</button></div>' : ''}</div>`, 'platform-editor');
+  const input = (name, label, value, max, required = true, textarea = false) => `<label>${label}${textarea ? `<textarea name="${name}" maxlength="${max}" ${required ? 'required' : ''} rows="${name === 'content' ? 4 : name === 'summary' ? 2 : 3}">${esc(value || '')}</textarea>` : `<input name="${name}" maxlength="${max}" value="${esc(value || '')}" ${required ? 'required' : ''}>`}</label>`;
+  const dialog = modal(`<div class="live-dialog-body wizard-shell">
+    <header class="wizard-header"><p class="dev-eyebrow">MY PLAYS / SUGARAT</p><h2>${productId ? 'Edit your play.' : 'Share a new play.'}</h2><p>Save an idea, upload your firmware, then choose who can see it.</p></header>
+    <nav class="wizard-steps" aria-label="Upload steps">${['Introduce your play', 'Configure firmware', 'Review & submit'].map((label, index) => `<button type="button" data-wizard-step="${index}" ${index === 0 ? 'aria-current="step"' : ''}><span>${index + 1}</span>${label}</button>`).join('')}</nav>
+    <form class="platform-play-form" novalidate><div class="wizard-content">
+      <section class="wizard-panel" data-wizard-panel="0" aria-label="Introduce your play"><div class="wizard-introduction">
+        <aside class="wizard-cover-column"><div class="wizard-cover-preview" data-cover-preview>${safeUrl(raw?.icon_url) ? `<img src="${esc(safeUrl(raw.icon_url))}" alt="Play cover">` : '<span aria-hidden="true">＋</span>'}</div><label>Play cover<input name="cover" type="file" accept="image/png,image/jpeg,image/webp" ${raw?.icon_url ? '' : 'required'}></label><small>PNG, JPG or WebP · up to 5 MB<br>Saved as a 300 × 300 cover</small>${raw?.icon_url ? '<small>Choose a file to replace the current cover.</small>' : ''}</aside>
+        <div class="wizard-intro-fields">${input('title', 'Title · up to 100 characters', raw?.name, 100)}${input('summary', 'Summary · up to 500 characters', raw?.description, 500, true, true)}<div class="wizard-field-pair"><label>Category<select name="category" required><option value="">Loading categories…</option></select></label>${input('tags', 'Tags · up to 5', (play.tags || []).join(', '), 104, false)}</div>${input('content', 'About this play · Markdown', play.content, 20000, true, true)}</div>
+      </div><details class="wizard-optional"><summary>Creator links <span>Optional · up to 3</span></summary><p>Included with each version for review.</p>${creatorRows}</details></section>
+      <section class="wizard-panel" data-wizard-panel="1" aria-label="Configure firmware" hidden>
+        <label class="wizard-firmware">Application BIN · ESP32-S3<input name="firmware" type="file" accept=".bin" required></label><p data-image-facts role="status">Choose an application BIN. Its identity, version and integrity are checked before upload.</p>
+        <div class="wizard-field-pair">${input('requirements', 'Hardware and setup requirements', play.requirements, 2000, true, true)}${input('testing', 'Testing · what you verified', play.testing, 2000, true, true)}</div>
+        <div class="wizard-field-pair"><label>License<select name="license" required>${licenses.map(([v, label]) => `<option value="${v}" ${play.license === v ? 'selected' : ''}>${label}</option>`).join('')}</select></label>${input('source', 'Source repository · HTTPS, optional', play.source_url, 500, false)}</div>
+        ${input('changelog', 'Release notes', '', 2000, true, true)}
+      </section>
+      <section class="wizard-panel" data-wizard-panel="2" aria-label="Review and submit" hidden>
+        <div class="wizard-preview"><div class="wizard-cover-preview" data-review-cover></div><div><p class="dev-eyebrow">YOUR PLAY</p><h3 data-review-title></h3><p data-review-summary></p><p data-review-meta></p></div></div>
+        <dl class="wizard-review-facts"><div><dt>Firmware</dt><dd data-review-firmware></dd></div><div><dt>Release notes</dt><dd data-review-notes></dd></div></dl>
+        <div class="wizard-review-options"><label class="platform-check wizard-public"><input name="public" type="checkbox"> Submit this version for public review</label><p class="wizard-visibility">Unchecked: only you can access this version. Public releases appear in the community after approval.</p><p class="wizard-compatibility">File inspection does not certify launcher compatibility. Platform review and testing on a device are still required.</p>
+        <label class="platform-check wizard-acknowledgement"><input type="checkbox" name="launcherConsent"> This app follows launcher requirements: a return entry, no changes to shared partitions or whole-NVS erasure, isolated configuration and resources, and an accurate account of launcher device tests.</label>
+        <label class="platform-check wizard-acknowledgement"><input type="checkbox" name="sharingConsent"> I have permission to share the firmware, cover and other materials. Files contain no personal passwords, keys or access tokens.</label></div>
+        ${productId ? '<details class="wizard-optional"><summary>Existing versions & review status</summary><div data-versions>Loading versions…</div></details><details class="wizard-optional"><summary>Delete this play</summary><button type="button" class="dev-button dev-border" data-delete-play>Delete this play</button><div data-delete-confirm hidden><p>This permanently deletes the play and its platform records. Continue?</p><button type="button" class="dev-button dev-dark" data-confirm-delete>Delete permanently</button><button type="button" class="dev-button dev-border" data-cancel-delete>Keep this play</button></div></details>' : ''}
+      </section>
+    </div><footer class="wizard-footer"><div class="wizard-status" role="status" aria-live="polite"><span data-save-status></span><a href="/#/play/mine" data-library-link hidden>View My Plays</a></div><div class="wizard-actions"><button class="dev-button dev-border" type="submit" value="draft" formnovalidate>Save draft</button><div><button class="dev-button dev-border" type="button" data-wizard-back hidden>Back</button><button class="dev-button dev-dark" type="button" data-wizard-next>Next</button><button class="dev-button dev-dark" type="submit" value="release" hidden>Upload version</button></div></div></footer></form>
+  </div>`, 'platform-editor platform-wizard', { title: productId ? 'Edit your play' : 'Share a new play' });
   const controller = new AbortController(), form = dialog.querySelector('form'), status = dialog.querySelector('[data-save-status]'), close = dialog.querySelector('.live-dialog-close');
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('click', event => { if (busy && event.target === dialog) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
   const stopAccount = onAccount(state => { if (state.account !== account) dialog.close(); });
   dialog.addEventListener('close', () => { controller.abort(); stopAccount(); }, { once: true });
   const signal = controller.signal;
+  let step = 0, navigating = false, checkedImage = null, coverObjectUrl = null, released = false, coverRevision = 0, compatibilitySignature = '', sharingSignature = '';
+  const panels = [...dialog.querySelectorAll('[data-wizard-panel]')], stepButtons = [...dialog.querySelectorAll('[data-wizard-step]')];
+  const next = dialog.querySelector('[data-wizard-next]'), back = dialog.querySelector('[data-wizard-back]'), release = form.querySelector('[value="release"]'), content = dialog.querySelector('.wizard-content');
+  function controls() {
+    back.hidden = step === 0; next.hidden = step === 2; release.hidden = step !== 2;
+    for (const button of [...stepButtons, next, back, ...form.querySelectorAll('[type="submit"]')]) button.disabled = busy || navigating || uncertain || button === release && released;
+    content.inert = busy;
+  }
+  function reviewSignature() {
+    const fields = [...new FormData(form)].filter(([key]) => !['launcherConsent', 'sharingConsent'].includes(key)).map(([key, value]) => [key, value instanceof File ? value.name ? [value.name, value.size, value.lastModified] : null : value]);
+    return JSON.stringify([fields, checkedImage?.facts.sha256 ?? null, coverRevision]);
+  }
+  function syncAcknowledgements() {
+    const signature = reviewSignature();
+    form.elements.launcherConsent.checked = compatibilitySignature === signature;
+    form.elements.sharingConsent.checked = sharingSignature === signature;
+  }
+  form.elements.launcherConsent.onchange = () => { compatibilitySignature = form.elements.launcherConsent.checked ? reviewSignature() : ''; };
+  form.elements.sharingConsent.onchange = () => { sharingSignature = form.elements.sharingConsent.checked ? reviewSignature() : ''; };
+  function showStep(value) {
+    step = value;
+    panels.forEach((panel, index) => { panel.hidden = index !== step; });
+    stepButtons.forEach((button, index) => { if (index === step) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current'); });
+    content.scrollTop = 0;
+    if (step === 2) {
+      syncAcknowledgements();
+      dialog.querySelector('[data-review-title]').textContent = form.elements.title.value;
+      dialog.querySelector('[data-review-summary]').textContent = form.elements.summary.value;
+      dialog.querySelector('[data-review-meta]').textContent = form.elements.category.selectedOptions[0]?.textContent || '';
+      dialog.querySelector('[data-review-firmware]').textContent = checkedImage ? `${checkedImage.file.name} · v${checkedImage.facts.version} · ${checkedImage.facts.bytes.length.toLocaleString()} bytes` : 'No BIN selected';
+      dialog.querySelector('[data-review-notes]').textContent = form.elements.changelog.value;
+      dialog.querySelector('[data-review-cover]').replaceChildren(...[...dialog.querySelector('[data-cover-preview]').childNodes].map(node => node.cloneNode(true)));
+    }
+    controls();
+  }
+  function validateStep(index) {
+    for (const field of panels[index].querySelectorAll('input,textarea,select')) {
+      field.setCustomValidity('');
+      if (field.required && field.type !== 'file' && !field.value.trim()) field.setCustomValidity('Complete this field to continue.');
+      if (!field.checkValidity()) { showStep(index); field.reportValidity(); return false; }
+    }
+    if (index === 1 && form.elements.source.value.trim()) {
+      try { const url = new URL(form.elements.source.value.trim()); if (url.protocol !== 'https:' || url.username || url.password) throw new Error('invalid source'); }
+      catch { showStep(1); status.textContent = 'Use an HTTPS source repository URL.'; form.elements.source.focus(); return false; }
+    }
+    if (index === 0) {
+      try {
+        const cover = form.elements.cover.files[0];
+        if (cover && (!cover.size || cover.size > 5242880 || !['image/png', 'image/jpeg', 'image/webp'].includes(cover.type))) throw new Error('Choose a PNG, JPEG or WebP cover up to 5 MB.');
+        checkedCreatorLinks(Array.from({ length: 3 }, (_, i) => ({ platform: form.elements[`creatorPlatform${i}`].value, url: form.elements[`creatorUrl${i}`].value })));
+        const tags = [...new Set(form.elements.tags.value.split(/[,，]/u).map(value => value.trim()).filter(Boolean))];
+        if (tags.length > 5 || tags.some(tag => tag.length > 20)) throw new Error('Use up to 5 tags, each up to 20 characters.');
+      } catch (error) { showStep(0); panels[0].querySelector('details').open = true; status.textContent = error.message; return false; }
+    }
+    return true;
+  }
+  async function checkImage() {
+    const file = form.elements.firmware.files[0];
+    if (checkedImage && checkedImage.file === file) return;
+    const facts = await inspectUpload(file);
+    if (signal.aborted || form.elements.firmware.files[0] !== file) throw new Error('The selected BIN changed. Check the new file before continuing.');
+    await verifyNewVersion(productId, facts, signal);
+    if (signal.aborted || form.elements.firmware.files[0] !== file) throw new Error('The selected BIN changed. Check the new file before continuing.');
+    checkedImage = { file, facts };
+    dialog.querySelector('[data-image-facts]').dataset.state = 'ready';
+    dialog.querySelector('[data-image-facts]').textContent = `${facts.project} · v${facts.version} · ${facts.bytes.length.toLocaleString()} bytes · integrity checked`;
+  }
+  async function navigate(target) {
+    if (busy || navigating || uncertain) return;
+    status.textContent = ''; navigating = true; controls();
+    try {
+      if (target > step) for (let index = step; index < target; index++) {
+        if (!validateStep(index)) return;
+        if (index === 1) await checkImage();
+      }
+      showStep(target);
+      stepButtons[target].focus({ preventScroll: true });
+    } catch (error) { if (!signal.aborted) { showStep(1); status.textContent = error.message; } }
+    finally { navigating = false; controls(); }
+  }
+  next.onclick = () => void navigate(step + 1); back.onclick = () => void navigate(step - 1);
+  stepButtons.forEach((button, index) => { button.onclick = () => void navigate(index); });
+  form.addEventListener('input', event => { event.target.setCustomValidity?.(''); if (!['launcherConsent', 'sharingConsent'].includes(event.target.name)) syncAcknowledgements(); });
+  form.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement && !['file', 'checkbox'].includes(event.target.type)) {
+      event.preventDefault(); if (step < 2) void navigate(step + 1); else release.click();
+    }
+  });
+  form.elements.cover.onchange = () => {
+    coverRevision++; syncAcknowledgements();
+    if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+    const file = form.elements.cover.files[0], url = file ? URL.createObjectURL(file) : safeUrl(raw?.icon_url);
+    coverObjectUrl = file ? url : null;
+    const preview = dialog.querySelector('[data-cover-preview]'); preview.replaceChildren();
+    if (url) { const image = document.createElement('img'); image.src = url; image.alt = 'Play cover'; preview.append(image); }
+    else { const icon = document.createElement('span'); icon.textContent = '＋'; preview.append(icon); }
+  };
+  dialog.addEventListener('close', () => { if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl); }, { once: true });
+  controls();
   const guard = () => { if (accountState().account !== account) throw new Error('Your account changed. Close this editor and reopen it.'); if (uncertain) throw new Error('Refresh My plays to check the previous save before retrying.'); };
   const mutate = async (action, data) => { guard(); return writeBot(action, data, signal); };
   readBot('/api/product-categories/all', signal).then(rows => {
@@ -60,7 +182,7 @@ export async function openEditor(product) {
       const rows = await versions(productId, signal);
       const newest = [...rows].sort((a, b) => b.id - a.id)[0];
       host.innerHTML = rows.length ? rows.map(row => `<div class="platform-version"><strong>v${esc(row.version)}</strong><span>${esc(row.is_official ? 'Official' : row.review_status)} · ${row.is_published ? 'Published' : 'Unpublished'}${!isLauncherPlay({ raw }) && row.download_code ? ` · Code ${esc(row.download_code)}` : ''}</span>${row.review_remark ? `<p>${esc(row.review_remark)}</p>` : ''}${row.can_manage && !row.is_public && row.id === newest?.id && row.review_status === 'none' ? `<button type="button" class="dev-button dev-border" data-request-public="${esc(row.id)}">Submit for review</button>` : ''}</div>`).join('') : '<p>No versions uploaded yet.</p>';
-    } catch (error) { if (!signal.aborted) host.textContent = error.message; }
+    } catch (error) { if (!signal.aborted && form.elements.firmware.files[0] === selection) { host.dataset.state = 'error'; host.textContent = error.message; } }
   }
   if (productId) void loadVersions();
   dialog.addEventListener('click', async event => {
@@ -81,13 +203,17 @@ export async function openEditor(product) {
     };
   }
   form.elements.firmware.onchange = async () => {
-    const host = dialog.querySelector('[data-image-facts]');
-    try { const facts = await inspectUpload(form.elements.firmware.files[0]); host.textContent = `${facts.project} · v${facts.version} · ${facts.bytes.length.toLocaleString()} bytes · SHA-256 ${facts.sha256}`; }
-    catch (error) { host.textContent = error.message; }
+    checkedImage = null; released = false; controls();
+    const selection = form.elements.firmware.files[0];
+    const host = dialog.querySelector('[data-image-facts]'); host.dataset.state = 'checking'; host.textContent = 'Checking the application BIN…';
+    try { await checkImage(); }
+    catch (error) { if (!signal.aborted && form.elements.firmware.files[0] === selection) { host.dataset.state = 'error'; host.textContent = error.message; } }
   };
   form.onsubmit = async event => {
-    event.preventDefault(); const savingDraft = event.submitter?.value === 'draft'; if (busy || !savingDraft && !form.reportValidity()) return;
-    busy = true; close.disabled = true; const submits = [...form.querySelectorAll('[type="submit"]')]; submits.forEach(button => button.disabled = true);
+    event.preventDefault(); const savingDraft = event.submitter?.value === 'draft'; if (busy || navigating || uncertain || !savingDraft && released) return;
+    if (!savingDraft && (!validateStep(0) || !validateStep(1))) return;
+    if (!savingDraft && (compatibilitySignature !== reviewSignature() || sharingSignature !== reviewSignature())) { showStep(2); status.textContent = 'Confirm launcher requirements, sharing rights and file contents before uploading.'; return; }
+    busy = true; close.disabled = true; controls();
     let creatingProduct = false, submittingFirmware = false;
     try {
       guard(); const values = new FormData(form), file = form.elements.firmware.files[0], cover = form.elements.cover.files[0];
@@ -96,7 +222,8 @@ export async function openEditor(product) {
       const categoryValue = values.get('category');
       if (!catalogCategories.some(row => String(row.id) === categoryValue)) throw new Error('Choose an available category from the platform catalog.');
       if (tags.length > 5 || tags.some(v => v.length > 20)) throw new Error('Use up to 5 tags, each up to 20 characters.');
-      const facts = file && !savingDraft ? await inspectUpload(file) : null;
+      if (!savingDraft) { await checkImage(); await verifyNewVersion(productId, checkedImage.facts, signal); }
+      const facts = !savingDraft ? checkedImage.facts : null;
       if (facts && !String(values.get('changelog')).trim()) throw new Error('Add release notes before uploading a version.');
       let coverReceipt;
       if (cover) {
@@ -114,15 +241,16 @@ export async function openEditor(product) {
         await putUpload(grant.url, facts.bytes, 'application/octet-stream', signal);
         status.textContent = 'Registering the firmware version…'; submittingFirmware = true;
         const uploaded = await mutate('create-firmware', { body: { receipt: grant.receipt, project: facts.project, version: facts.version, md5: facts.md5, sha256: facts.sha256, changelog: values.get('changelog'), isPublic: values.get('public') === 'on', creatorLinks } });
-        submittingFirmware = false;
+        submittingFirmware = false; released = true;
         status.textContent = `Play ${productId} saved. Firmware v${facts.version}: ${uploaded.review_status || 'private'}.`;
-      } else status.textContent = `Play ${productId} saved.`;
+      } else status.textContent = `Draft saved to your account. Play ${productId}.`;
       if (!savingDraft) form.elements.firmware.value = ''; form.elements.firmware.required = true; hasCover = hasCover || Boolean(coverReceipt); form.elements.cover.required = !hasCover;
       window.dispatchEvent(new Event('sugarat:plays-changed')); await loadVersions();
-      const done = document.createElement('a'); done.className = 'dev-button dev-border'; done.href = '/#/play/mine'; done.textContent = 'View My plays'; status.after(done);
+      dialog.querySelector('[data-library-link]').hidden = false;
     } catch (error) {
-      uncertain = creatingProduct || submittingFirmware;
+      uncertain = error.code === 'FIRMWARE_VERSION_EXISTS' ? false : creatingProduct || submittingFirmware;
+      if (error.code === 'FIRMWARE_VERSION_EXISTS') { checkedImage = null; showStep(1); const facts = dialog.querySelector('[data-image-facts]'); facts.dataset.state = 'error'; facts.textContent = error.message; }
       status.textContent = `${error.message}${productId ? ` Play ID: ${productId}.` : ''}${uncertain ? ' The save may have reached the platform. Refresh My plays before retrying.' : ''}`;
-    } finally { busy = false; close.disabled = false; submits.forEach(button => button.disabled = uncertain); }
+    } finally { busy = false; close.disabled = false; controls(); }
   };
 }

@@ -1,3 +1,4 @@
+import { versionCodeInUse, duplicateVersionMessage } from '../shared/personal-play-fields.js';
 import { accountState, requireSignIn, refreshAccount } from './platform-account.js';
 export async function bot(operation, signal) {
   const response = await fetch('/api/sugarat-community', { method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(60000)]),
@@ -25,4 +26,19 @@ export function checkedStorage(value) {
 export async function putUpload(url, bytes, type, signal) {
   const response = await fetch(checkedStorage(url), { method: 'PUT', body: bytes, headers: { 'Content-Type': type }, credentials: 'omit', mode: 'cors', redirect: 'error', referrerPolicy: 'no-referrer', signal });
   if (!response.ok) throw new Error(`Storage upload failed (${response.status}). The version has not been submitted.`);
+}
+
+/** Check every version page, including rejected records, before a creator uploads another BIN. */
+export async function verifyNewVersion(productId, facts, signal) {
+  if (!productId) return;
+  let count = 0;
+  for (let page = 1; ; page++) {
+    const result = await readBot(`/api/firmware/list?product_id=${productId}&page=${page}&page_size=100`, signal);
+    if (!Array.isArray(result?.items) || !Number.isSafeInteger(result.total)) throw new Error('Could not check existing firmware versions. Try again.');
+    if (versionCodeInUse(result.items, facts.versionCode)) {
+      const error = new Error(duplicateVersionMessage(facts.version)); error.code = 'FIRMWARE_VERSION_EXISTS'; throw error;
+    }
+    count += result.items.length;
+    if (!result.items.length || count >= result.total) return;
+  }
 }
