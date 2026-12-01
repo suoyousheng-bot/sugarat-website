@@ -9,7 +9,7 @@ function publish(value) {
   if (changed) { for (const listener of listeners) listener(value); globalThis.window?.dispatchEvent(new Event('sugarat:account')); }
 }
 export async function accountRequest(body) {
-  const response = await fetch('/api/sugarat-account', { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'error', headers: body ? { 'Content-Type': 'application/json' } : {}, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const response = await fetch('/api/sugarat-account', { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(30000), headers: body ? { 'Content-Type': 'application/json' } : {}, ...(body ? { body: JSON.stringify(body) } : {}) });
   const value = await response.json();
   if (!response.ok) { const error = new Error(value.error?.message || 'Sign-in service unavailable.'); error.code = value.error?.code; throw error; }
   return value;
@@ -20,12 +20,19 @@ export function refreshAccount() {
   return checking;
 }
 export function requireSignIn() { publish({ status: 'signed-out', account: null }); }
+/** Authorize in the current tab; the server retains only an allowlisted return page. */
+export async function redirectToSignIn(upload = false) {
+  const value = await accountRequest({ action: 'start', returnTo: '/#/play/mine' + (upload ? '?upload=1' : '') });
+  const target = new URL(value.authorizeUrl);
+  if (target.protocol !== 'https:' || target.username || target.password) throw new Error('Invalid authorization page.');
+  location.assign(target.href);
+}
 export function openSignIn() {
   if (active?.isConnected) { active.showModal(); return; }
   const dialog = document.createElement('dialog'); active = dialog;
   dialog.className = 'live-dialog live-platform-account'; dialog.setAttribute('aria-label', 'Sugarat account');
   const signedIn = current.status === 'signed-in';
-  dialog.innerHTML = `<button class="live-dialog-close" aria-label="Close account dialog">×</button><div class="live-dialog-body"><p class="dev-eyebrow">SUGARAT / DEOTALAND</p><h2>${signedIn ? 'Your Sugarat account.' : 'Connect your account.'}</h2><p>${signedIn ? 'Your account is connected to the same firmware community as Sugarat IDE.' : 'Sign in to manage your plays or publish firmware. You can browse public plays without an account.'}</p><div class="dev-actions"><button class="dev-button dev-cream" data-account-action>${signedIn ? 'Sign out' : 'Continue to authorization'}</button><button class="dev-button dev-border" data-cancel hidden>Cancel authorization</button></div><p role="status" data-account-status></p><a data-account-fallback target="_blank" rel="noopener" hidden>Open authorization page</a>${signedIn ? '<a class="dev-button dev-border" href="/playground/my-plays.html">My plays</a>' : ''}</div>`;
+  dialog.innerHTML = `<button class="live-dialog-close" aria-label="Close account dialog">×</button><div class="live-dialog-body"><p class="dev-eyebrow">SUGARAT / DEOTALAND</p><h2>${signedIn ? 'Your Sugarat account.' : 'Connect your account.'}</h2><p>${signedIn ? 'Your account is connected to the same firmware community as Sugarat IDE.' : 'Sign in to manage your plays or publish firmware. You can browse public plays without an account.'}</p><div class="dev-actions"><button class="dev-button dev-cream" data-account-action>${signedIn ? 'Sign out' : 'Continue to authorization'}</button><button class="dev-button dev-border" data-cancel hidden>Cancel authorization</button></div><p role="status" data-account-status></p><a data-account-fallback target="_blank" rel="noopener" hidden>Open authorization page</a>${signedIn ? '<a class="dev-button dev-border" href="/#/play/mine">My plays</a>' : ''}</div>`;
   document.body.append(dialog); dialog.showModal();
   let running = false, deadline;
   const status = dialog.querySelector('[data-account-status]'), action = dialog.querySelector('[data-account-action]'), cancel = dialog.querySelector('[data-cancel]');

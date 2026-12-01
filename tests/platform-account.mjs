@@ -179,3 +179,58 @@ test('gateway accepts the exact observed R2 signature endpoint without altering 
  assert.equal(storageUrl(value),value);
  assert.throws(()=>storageUrl(value.replace('48badfe5cd1e197e14f288aa45ef8b04','other-account')),/Unrecognized/);
 });
+
+test('same-tab authorization returns to the allowlisted personal page after committing its session', async () => {
+  for (const returnTo of ['/#/play/mine', '/#/play/mine?upload=1']) {
+    const f = fixture(), start = await f.handle(request('', { action: 'start', returnTo }), env);
+    assert.equal(start.status, 200);
+    const success = await f.handle(request('/callback?code=fixture-code&state=fixture-state', null, cookie(start)), env);
+    assert.equal(success.status, 303); assert.equal(success.headers.get('Location'), returnTo);
+    assert.ok(await session(request('', null, cookie(success)), env));
+    const rejected = await f.handle(request('/callback?code=fixture-code&state=wrong', null, cookie(start)), env);
+    assert.equal(rejected.status, 400); assert.equal(rejected.headers.get('Location'), null);
+    assert.match(await rejected.text(), /href="\/#\/play\/mine"/);
+  }
+  for (const returnTo of ['https://evil.test', '//evil.test', '/#/play/mine?next=https://evil.test', '/api/admin']) {
+    const f = fixture(); assert.equal((await f.handle(request('', { action: 'start', returnTo }), env)).status, 400); assert.equal(f.calls.length, 0);
+  }
+});
+test('a personal draft saves without firmware or complete publishing fields but still requires a name and category', async () => {
+  const value = await seal(env, 'session', { origin, token: 'fixture-secret-token', account: 'fixture-account' }, 60);
+  const calls = [], handle = makeCommunityHandler(async (url, init) => {
+    calls.push({ url, init });
+    if (url.endsWith('/api/product-hardwares/all')) return reply([{ id: 17, name: 'Sugarat' }]);
+    return reply({ id: 7, ...JSON.parse(init.body) });
+  });
+  const save = body => handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + value }, body: JSON.stringify({ method: 'POST', action: 'save-product', body }) }), env);
+  const draft = { saveDraft: true, name: 'New idea', description: '', category_id: 1, extra_info: { play: { content: '', requirements: '', testing: '', license: '', tags: [] } } };
+  assert.equal((await save(draft)).status, 200);
+  assert.equal(calls.filter(c => c.url.endsWith('/api/products')).length, 1);
+  assert.equal((await save({ ...draft, saveDraft: false })).status, 400);
+  assert.equal((await save({ ...draft, name: '' })).status, 400);
+  assert.equal((await save({ ...draft, category_id: 0 })).status, 400);
+});
+
+test('creator links and categories match the desktop field values and validation', async () => {
+  const { checkedCreatorLinks, checkedCategory } = await import('../src/shared/personal-play-fields.js');
+  assert.deepEqual(checkedCreatorLinks([{ platform: 'github', url: 'github.com/maker' }]), [{ platform: 'github', url: 'https://github.com/maker' }]);
+  assert.deepEqual(checkedCategory({ kind: 'preset', id: 'games' }), { kind: 'preset', id: 'games' });
+  assert.deepEqual(checkedCategory({ kind: 'custom', name: ' My category ' }), { kind: 'custom', name: 'My category' });
+  for (const row of [{ platform: 'github', url: 'https://evil.test/maker' }, { platform: 'github', url: 'https://github.com' }, { platform: 'website', url: 'http://example.com' }, { platform: 'website', url: 'https://name:secret@example.com' }]) assert.throws(() => checkedCreatorLinks([row]));
+  assert.throws(() => checkedCreatorLinks([{ platform: 'website', url: 'https://example.com' }, { platform: 'website', url: 'https://other.example.com' }]));
+  assert.throws(() => checkedCategory({ kind: 'preset', id: 'invented' }));
+  assert.throws(() => checkedCategory({ kind: 'custom', name: 'x\ny' }));
+});
+test('firmware registration carries the reviewed creator links with desktop OTA fields', async () => {
+  const grant = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);
+  const receipt = await seal(env, 'upload', { origin, account: 'fixture-account', kind: 'firmware', product_id: 7, filename: 'app.bin', file_size: 352, file_key: 'fixture/app.bin', s3_source: 'r2' }, 60);
+  const calls = [], handle = makeCommunityHandler(async (url, init) => {
+    calls.push({ url, init });
+    if (url.includes('/api/firmware/list?')) return reply({ items: [] });
+    return reply({ id: 9, review_status: 'pending' });
+  });
+  const links = [{ platform: 'github', url: 'https://github.com/maker' }];
+  const result = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + grant }, body: JSON.stringify({ method: 'POST', action: 'create-firmware', body: { receipt, version: '1.2.3', project: 'APP', md5: 'a'.repeat(32), sha256: 'b'.repeat(64), changelog: 'New version', isPublic: true, creatorLinks: links } }) }), env);
+  assert.equal(result.status, 200);
+  assert.deepEqual(JSON.parse(calls.find(call => call.url.endsWith('/api/firmware/create')).init.body), { product_id: 7, version: '1.2.3', version_code: 10203, firmware_type: 'ota', flash_address: '0x10000', file_name: 'app.bin', file_size: 352, file_md5: 'a'.repeat(32), s3_key: 'fixture/app.bin', s3_source: 'r2', changelog: 'New version', is_forced: false, min_support_version: null, is_public: true, extra_info: { sha256: 'b'.repeat(64), app_project: 'APP', creator_links: links } });
+});

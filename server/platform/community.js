@@ -1,3 +1,4 @@
+import { checkedCreatorLinks, checkedCategory } from '../../src/shared/personal-play-fields.js';
 import { BOT, PlatformError, json, session, requireSameOrigin, boundedJson, platformData, seal, unseal } from './account.js';
 const id = value => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 const string = (value, max, required = false) => { if (typeof value !== 'string' || value.length > max || required && !value.trim()) throw new PlatformError('Please check the required fields and text limits.'); return value.trim(); };
@@ -54,11 +55,15 @@ export function makeCommunityHandler(send = fetch) {
         data = await read(url.pathname + url.search);
         if (url.pathname.endsWith('/download-url')) storageUrl(data.download_url);
       } else if (input.action === 'save-product') {
-        const body = input.body || {}, extra = body.extra_info?.play || {};
-        const product = { name: string(body.name, 100, true), description: string(body.description, 500, true), category_id: Number(body.category_id), hardware_id: await hardware(), chip_type: 'esp32-s3',
-          extra_info: { play: { content: string(extra.content, 20000, true), requirements: string(extra.requirements, 2000, true), testing: string(extra.testing, 2000, true), license: string(extra.license, 20, true),
-            tags: (Array.isArray(extra.tags) ? extra.tags : []).slice(0, 5).map(v => string(v, 20, true)), source_url: extra.source_url ? string(extra.source_url, 2048) : null } } };
-        if (!id(product.category_id) || !['mit', 'apache', 'personal'].includes(product.extra_info.play.license)) throw new PlatformError('Choose a valid category and license.');
+        const body = input.body || {}, extra = body.extra_info?.play || {}, complete = body.saveDraft !== true;
+        let creatorLinks, category;
+        try { creatorLinks = checkedCreatorLinks(extra.creator_links); category = checkedCategory(extra.category); }
+        catch (error) { throw new PlatformError(error.message); }
+        if (extra.tags !== undefined && (!Array.isArray(extra.tags) || extra.tags.length > 5)) throw new PlatformError('Use up to 5 tags.');
+        const product = { name: string(body.name, 100, true), description: string(body.description, 500, complete), category_id: category ? null : Number(body.category_id), hardware_id: await hardware(), chip_type: 'esp32-s3',
+          extra_info: { play: { content: string(extra.content, 20000, complete), requirements: string(extra.requirements, 2000, complete), testing: string(extra.testing, 2000, complete), license: string(extra.license, 20, complete),
+            tags: [...new Set((extra.tags || []).map(v => string(v, 20, true)))], source_url: extra.source_url ? string(extra.source_url, 500) : null, creator_links: creatorLinks, category } } };
+        if ((!category && !id(product.category_id)) || !(complete ? ['mit', 'apache', 'personal'] : ['', 'mit', 'apache', 'personal']).includes(product.extra_info.play.license)) throw new PlatformError('Choose a valid category and license.');
         if (extra.source_url) { const u = new URL(extra.source_url); if (u.protocol !== 'https:' || u.username || u.password) throw new PlatformError('Source URL must use HTTPS.'); }
         if (body.coverReceipt) {
           const receipt = await unseal(env, 'upload', body.coverReceipt);
@@ -88,12 +93,13 @@ export function makeCommunityHandler(send = fetch) {
         if (receipt?.account !== current.account || receipt.kind !== 'firmware') throw new PlatformError('Firmware upload expired. Upload it again.');
         const version = string(body.version, 40, true), match = /^(\d{1,4})\.(\d{1,2})\.(\d{1,2})(?:[-+][0-9A-Za-z.+-]*)?$/.exec(version);
         if (!match || !/^[a-f0-9]{32}$/.test(body.md5) || !/^[a-f0-9]{64}$/.test(body.sha256) || !/^[A-Za-z0-9_.-]{1,32}$/.test(body.project)) throw new PlatformError('Invalid firmware facts.');
+        let creatorLinks;
+        try { creatorLinks = checkedCreatorLinks(body.creatorLinks); } catch (error) { throw new PlatformError(error.message); }
+        if (body.project === 'SDGOODS_LAUNCHER') throw new PlatformError('The launcher is not a personal application.');
         const code = Number(match[1]) * 10000 + Number(match[2]) * 100 + Number(match[3]);
-        const versions = await call(`/api/firmware/list?product_id=${receipt.product_id}&page=1&page_size=100`);
-        if (versions.items.some(row => row.version_code >= code)) throw new PlatformError('Choose a version newer than the current release.', 409);
         data = await call('/api/firmware/create', 'POST', { product_id: receipt.product_id, version, version_code: code, firmware_type: 'ota', flash_address: '0x10000', file_name: receipt.filename,
           file_size: receipt.file_size, file_md5: body.md5, s3_key: receipt.file_key, s3_source: receipt.s3_source, changelog: string(body.changelog, 2000, true), is_forced: false, min_support_version: null,
-          is_public: body.isPublic === true, extra_info: { sha256: body.sha256, app_project: body.project } });
+          is_public: body.isPublic === true, extra_info: { sha256: body.sha256, app_project: body.project, ...(body.creatorLinks === undefined ? {} : { creator_links: creatorLinks }) } });
       } else if (input.action === 'request-public' && id(input.firmwareId)) data = await call(`/api/firmware/${input.firmwareId}`, 'PUT', { is_public: true });
       else if (input.action === 'delete-product' && id(input.productId)) data = await call(`/api/products/${input.productId}`, 'DELETE');
       else throw new PlatformError('Unsupported community operation.');

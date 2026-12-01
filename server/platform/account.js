@@ -84,7 +84,7 @@ export function makeAccountHandler(send = fetch) {
         headers.append('Set-Cookie', cookie(request, 'attempt', '', 0));
         if (grant) headers.append('Set-Cookie', cookie(request, 'session', grant, 30 * 86400));
         // Use a clean result URL, keeping authorization codes out of the page and its history.
-        if (grant) { headers.set('Location', '/api/sugarat-account/result'); return new Response(null, { status: 303, headers }); }
+        if (grant) { headers.set('Location', attempt.returnTo || '/api/sugarat-account/result'); return new Response(null, { status: 303, headers }); }
         return new Response(callbackPage(outcome), { status: 400, headers });
       }
       if (url.pathname === '/api/sugarat-account/result') {
@@ -109,6 +109,7 @@ export function makeAccountHandler(send = fetch) {
         return Response.json({ status: 'signed-out', account: null }, { headers });
       }
       if (input.action !== 'start') throw new PlatformError('Unsupported account action.');
+      if (input.returnTo !== undefined && !['/#/play/mine', '/#/play/mine?upload=1'].includes(input.returnTo)) throw new PlatformError('Invalid sign-in return page.');
       const configuration = await platformData(await upstream('/api-core/auth/oauth/config'));
       const authOrigin = new URL(configuration.auth_server_view_url).origin;
       if (new URL(authOrigin).protocol !== 'https:') throw new PlatformError('Invalid authorization configuration.', 502);
@@ -118,7 +119,7 @@ export function makeAccountHandler(send = fetch) {
       const q = target.searchParams, state = q.get('state');
       if (![302, 303, 307].includes(initialized.status) || target.origin !== authOrigin || target.pathname !== '/authorize' || target.username || target.password || target.hash || q.get('client_id') !== configuration.client_id || q.get('redirect_uri') !== callback || q.get('response_type') !== 'code' || q.get('code_challenge_method') !== 'S256' || !q.get('code_challenge') || !state || state.length > 1024) throw new PlatformError('Invalid platform authorization response.', 502);
       const cookieValues = initialized.headers.getSetCookie();
-      const value = await seal(env, 'attempt', { origin, state, redirectUri: callback, cookie: cookieValues.map(v => v.split(';')[0]).join('; ') }, 300);
+      const value = await seal(env, 'attempt', { origin, state, redirectUri: callback, ...(input.returnTo ? { returnTo: input.returnTo } : {}), cookie: cookieValues.map(v => v.split(';')[0]).join('; ') }, 300);
       return json({ status: 'waiting-browser', authorizeUrl: target.href }, 200, { 'Set-Cookie': cookie(request, 'attempt', value, 300) });
     } catch (error) {
       return json({ error: { code: error.code || 'PLATFORM_UNAVAILABLE', message: error instanceof PlatformError ? error.message : 'Could not reach the authorization service. Please try again.' } }, error.status || 502);
