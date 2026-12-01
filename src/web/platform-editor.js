@@ -44,11 +44,11 @@ export async function openEditor(product) {
     <nav class="wizard-steps" aria-label="Upload steps">${['Introduce your play', 'Configure firmware', 'Review & submit'].map((label, index) => `<button type="button" data-wizard-step="${index}" ${index === 0 ? 'aria-current="step"' : ''}><span>${index + 1}</span>${label}</button>`).join('')}</nav>
     <form class="platform-play-form" novalidate><div class="wizard-content">
       <section class="wizard-panel" data-wizard-panel="0" aria-label="Introduce your play"><div class="wizard-introduction">
-        <aside class="wizard-cover-column"><div class="wizard-cover-preview" data-cover-preview>${safeUrl(raw?.icon_url) ? `<img src="${esc(safeUrl(raw.icon_url))}" alt="Play cover">` : '<span aria-hidden="true">＋</span>'}</div><label>Play cover<input name="cover" type="file" accept="image/png,image/jpeg,image/webp" ${raw?.icon_url ? '' : 'required'}></label><small>PNG, JPG or WebP · up to 5 MB<br>Saved as a 300 × 300 cover</small>${raw?.icon_url ? '<small>Choose a file to replace the current cover.</small>' : ''}</aside>
+        <aside class="wizard-cover-column" data-file-drop="cover"><button type="button" class="wizard-cover-preview" data-cover-preview aria-label="Choose a cover image">${safeUrl(raw?.icon_url) ? `<img src="${esc(safeUrl(raw.icon_url))}" alt="Play cover">` : '<span aria-hidden="true">＋</span>'}</button><label>Play cover<input name="cover" type="file" accept="image/png,image/jpeg,image/webp" ${raw?.icon_url ? '' : 'required'}></label><small class="wizard-drop-hint">Drop an image here, or choose a file.</small><small>PNG, JPG or WebP · up to 5 MB<br>Saved as a 300 × 300 cover</small>${raw?.icon_url ? '<small>Choose a file to replace the current cover.</small>' : ''}</aside>
         <div class="wizard-intro-fields">${input('title', 'Title · up to 100 characters', raw?.name, 100)}${input('summary', 'Summary · up to 500 characters', raw?.description, 500, true, true)}<div class="wizard-field-pair"><label>Category<select name="category" required><option value="">Loading categories…</option></select></label>${input('tags', 'Tags · up to 5', (play.tags || []).join(', '), 104, false)}</div>${input('content', 'About this play · Markdown', play.content, 20000, true, true)}</div>
       </div><details class="wizard-optional"><summary>Creator links <span>Optional · up to 3</span></summary><p>Included with each version for review.</p>${creatorRows}</details></section>
       <section class="wizard-panel" data-wizard-panel="1" aria-label="Configure firmware" hidden>
-        <label class="wizard-firmware">Application BIN · ESP32-S3<input name="firmware" type="file" accept=".bin" required></label><p data-image-facts role="status">Choose an application BIN. Its identity, version and integrity are checked before upload.</p>
+        <label class="wizard-firmware" data-file-drop="firmware">Application BIN · ESP32-S3<input name="firmware" type="file" accept=".bin" required><span class="wizard-drop-hint">Drop an application BIN here, or choose a file.</span></label><p data-image-facts role="status">Choose an application BIN. Its identity, version and integrity are checked before upload.</p>
         <div class="wizard-field-pair">${input('requirements', 'Hardware and setup requirements', play.requirements, 2000, true, true)}${input('testing', 'Testing · what you verified', play.testing, 2000, true, true)}</div>
         <div class="wizard-field-pair"><label>License<select name="license" required>${licenses.map(([v, label]) => `<option value="${v}" ${play.license === v ? 'selected' : ''}>${label}</option>`).join('')}</select></label>${input('source', 'Source repository · HTTPS, optional', play.source_url, 500, false)}</div>
         ${input('changelog', 'Release notes', '', 2000, true, true)}
@@ -167,6 +167,49 @@ export async function openEditor(product) {
     else { const icon = document.createElement('span'); icon.textContent = '＋'; preview.append(icon); }
   };
   dialog.addEventListener('close', () => { if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl); }, { once: true });
+  dialog.querySelector('[data-cover-preview]').onclick = () => { if (!busy && !navigating && !uncertain) form.elements.cover.click(); };
+  const dropZones = [...dialog.querySelectorAll('[data-file-drop]')];
+  const carriesFiles = event => event.dataTransfer && [...event.dataTransfer.types].includes('Files');
+  const clearDropState = () => { for (const zone of dropZones) zone.removeAttribute('data-drag-active'); };
+  function takeDrop(files, kind) {
+    clearDropState();
+    if (busy || navigating || uncertain) return;
+    if (files.length !== 1) { status.textContent = 'Drop one file at a time. Your current selection has been kept.'; return; }
+    const file = files[0];
+    if (kind === 'cover' && (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > 5242880)) {
+      status.textContent = 'Choose a PNG, JPG or WebP cover up to 5 MB. Your current selection has been kept.'; return;
+    }
+    if (kind === 'firmware' && (!/\.bin$/i.test(file.name) || file.size < 288 || file.size > 0xfe0000)) {
+      status.textContent = 'Choose an ESP32-S3 application BIN up to 15.875 MiB. Your current selection has been kept.'; return;
+    }
+    const input = form.elements[kind];
+    try { input.files = files; }
+    catch (error) { status.textContent = 'Your browser could not accept this drop. Use Choose File instead.'; return; }
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    const targetStep = kind === 'cover' ? 0 : 1;
+    if (targetStep <= step) showStep(targetStep);
+    status.textContent = kind === 'cover' ? `Cover selected: ${file.name}.` : `BIN selected: ${file.name}. Continue to Configure firmware to review its checks.`;
+  }
+  for (const zone of dropZones) {
+    let depth = 0;
+    zone.addEventListener('dragenter', event => { if (carriesFiles(event)) { event.preventDefault(); depth++; if (!busy && !navigating && !uncertain) zone.setAttribute('data-drag-active', ''); } }, { signal });
+    zone.addEventListener('dragover', event => { if (carriesFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = busy || navigating || uncertain ? 'none' : 'copy'; } }, { signal });
+    zone.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; zone.removeAttribute('data-drag-active'); } }, { signal });
+    zone.addEventListener('drop', event => { if (carriesFiles(event)) { event.preventDefault(); depth = 0; takeDrop(event.dataTransfer.files, zone.dataset.fileDrop); } }, { signal });
+  }
+  document.addEventListener('dragover', event => { if (carriesFiles(event) && !event.defaultPrevented) { event.preventDefault(); event.dataTransfer.dropEffect = busy || navigating || uncertain ? 'none' : 'copy'; } }, { signal });
+  document.addEventListener('drop', event => {
+    if (!carriesFiles(event) || event.defaultPrevented) return;
+    event.preventDefault(); clearDropState();
+    if (busy || navigating || uncertain) return;
+    const files = event.dataTransfer.files, file = files[0];
+    if (!file) return;
+    if (/\.bin$/i.test(file.name)) takeDrop(files, 'firmware');
+    else if (file.type.startsWith('image/')) takeDrop(files, 'cover');
+    else status.textContent = 'Drop a PNG, JPG or WebP cover, or an application BIN. Your current selection has been kept.';
+  }, { signal });
+  document.addEventListener('dragend', clearDropState, { signal });
   controls();
   const guard = () => { if (accountState().account !== account) throw new Error('Your account changed. Close this editor and reopen it.'); if (uncertain) throw new Error('Refresh My plays to check the previous save before retrying.'); };
   const mutate = async (action, data) => { guard(); return writeBot(action, data, signal); };
