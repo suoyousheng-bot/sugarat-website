@@ -6,7 +6,7 @@ import { ESPLoader, Transport } from 'esptool-js';
 import { esc, cover, coverUrl, detail, getPackage, latestLauncher, assertLatestLauncher } from './community-client.js';
 import { validateApplication, expectedApplicationVersion } from './firmware-validation.js';
 import { prepareInstall, multiCompatible } from './install-plan.js';
-import { encodeSlotCover, emptySlotCover } from './slot-cover.js';
+import { prepareSlotCover } from './slot-cover.js';
 import { executeInstallPlan } from './install-execution.js';
 import { readFlashVerified, backupRead } from './flash-reader.js';
 let active = null;
@@ -113,12 +113,12 @@ export function openInstaller(play) {
         read: (offset, count) => readFlashVerified(job.loader, offset, count),
         asset: async name => { const response = await fetch((radioFiles.some(file => file.name === name) ? radioBase : '/assets/firmware/') + name, { signal: job.controller.signal }); if (!response.ok) throw new Error('Platform firmware is unavailable.'); return new Uint8Array(await response.arrayBuffer()); },
         latestLauncher: () => { log('Downloading the newest Sugarat launcher\n'); return latestLauncher(job.controller.signal); },
-        slotCover: async () => {
-          if (!play.coverUrl) return emptySlotCover();
-          const response = await fetch(coverUrl(play), { signal: job.controller.signal, mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+        slotCover: launcherVersion => prepareSlotCover(async () => {
+          if (!current.coverUrl) return null;
+          const response = await fetch(coverUrl(current), { signal: job.controller.signal, mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
           if (!response.ok) throw new Error('Application cover is unavailable.');
-          return encodeSlotCover(new Uint8Array(await response.arrayBuffer()), identity.project);
-        },
+          return new Uint8Array(await response.arrayBuffer());
+        }, identity.project, current, launcherVersion),
       });
       phase('ready');
     } catch (error) { await release(true); fail(error); }

@@ -29,7 +29,7 @@ export function updatesItself(version) {
  * replaces an older one in place, and writes the launcher layout with the newest community launcher on a device without one.
  * Installing the launcher release itself follows the same rules without a play.
  * `latestLauncher()` resolves `{ bytes, identity, release }` and is called only when a launcher must be written;
- * `slotCover()` resolves the complete slot cover reserve and is called only for a play install in multi mode.
+ * `slotCover(launcherVersion)` resolves the reserve in the format read by the launcher that will boot and is called only for a play install in multi mode.
  */
 export async function prepareInstall({ detail, bytes, identity, mode, read, asset, latestLauncher, slotCover }) {
   if (detail.publishedVersion.product.id !== 1 || detail.publishedVersion.hardwareRevision.id !== 1) throw new Error('Only the documented Sugarat V1 badge with 32 MiB Flash is supported.');
@@ -87,8 +87,8 @@ export async function prepareInstall({ detail, bytes, identity, mode, read, asse
     if (launcher.identity.project !== launcherProject) throw new Error('The community launcher download is not the Sugarat launcher.');
     return launcher;
   };
-  const addCover = async offset => {
-    const reserve = Buffer.from(await slotCover());
+  const addCover = async (offset, launcherVersion) => {
+    const reserve = Buffer.from(await slotCover(launcherVersion));
     if (reserve.length !== slotCoverBytes) throw new Error('Application cover could not be prepared.');
     add('application-cover.bin', offset, reserve);
   };
@@ -105,7 +105,7 @@ export async function prepareInstall({ detail, bytes, identity, mode, read, asse
     // Single mode keeps a table copy here; a stale copy must never restore the replaced layout.
     add('retired-backup.bin', 0xff0000, Buffer.alloc(0x1000, 0xff));
     add('launcher.bin', 0x10000, launcher.bytes);
-    if (allocation) { add('application.bin', allocation.offset, bytes); await addCover(allocation.offset + allocation.size - slotCoverBytes); }
+    if (allocation) { add('application.bin', allocation.offset, bytes); await addCover(allocation.offset + allocation.size - slotCoverBytes, launcher.identity.version); }
     add('table-journal.bin', 0xf62000, Buffer.concat([buildJournal(table, 1), Buffer.alloc(8192, 0xff)]));
     add('otadata.bin', 0xe000, Buffer.alloc(8192, 0xff));
     add('partition-table.bin', 0x8000, table.bytes);
@@ -137,7 +137,7 @@ export async function prepareInstall({ detail, bytes, identity, mode, read, asse
   // A stale primary table must not allocate space from an uncommitted or recovered journal.
   if (generation === null || !same(predecessor.subarray(32, 4128), live.bytes)) throw new Error('Launcher journal does not match the live partition table.');
   add('application.bin', allocation.offset, bytes);
-  await addCover(allocation.offset + allocation.size - slotCoverBytes);
+  await addCover(allocation.offset + allocation.size - slotCoverBytes, launcher?.identity.version ?? deviceLauncher);
   add('table-journal.bin', useFirst ? 0xf64000 : 0xf62000, buildJournal(allocation.table, generation + 1, predecessor));
   add('partition-table.bin', 0x8000, allocation.table.bytes);
   // Erased otadata selects the launcher factory image; installed applications are chosen from its home screen.

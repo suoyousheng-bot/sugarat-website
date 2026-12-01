@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Buffer } from 'buffer';
-import { validateApplication, applicationIdentity, expectedApplicationVersion, sha, md5hex, same } from '../src/web/firmware-validation.js';
+import sharp from 'sharp';
+import { validateApplication, applicationIdentity, expectedApplicationVersion, sha, md5hex, same, crc32 } from '../src/web/firmware-validation.js';
 import { initialFlashTable, allocateLauncherSlot, buildJournal, journalGeneration, readFlashTable } from '../src/web/launcher-platform.js';
 import { prepareInstall, platformFiles, multiHashes, updatesItself } from '../src/web/install-plan.js';
-import { encodeSlotCoverPixels, slotCoverBytes } from '../src/web/slot-cover.js';
+import { encodeSlotCoverPixels, encodeSlotPlayRecord, prepareSlotCover, slotCoverBytes } from '../src/web/slot-cover.js';
 import { executeInstallPlan } from '../src/web/install-execution.js';
 import { validateDetail, endpoint, list, api, card as renderCard, coverUrl, getPackage, firmwareDownloadUrl, projectProduct, detail as loadDetail, latestLauncher } from '../src/web/community-client.js';
 import { playAbout, playSourcePath } from '../src/web/community-presentation.js';
@@ -106,6 +107,50 @@ test('slot covers use the launcher SDGCOVER record', () => {
   assert.deepEqual([cover[8], cover[9], cover.readUInt16LE(10), cover.readUInt32LE(16)], [1, 1, 132, 132 * 132 * 3]);
   assert.equal(cover.subarray(24, 33).toString(), 'TEST_PLAY'); assert.equal(cover.readUInt16BE(64), 0xffff);
   assert.throws(() => encodeSlotCoverPixels(rgba, 'X'.repeat(40)), /too long/);
+});
+
+test('the slot cover uses the startup launcher for a kept, upgraded or newly installed launcher', async () => {
+  const fields = reviewedFixture();
+  const blank = async (_at, count) => Buffer.alloc(count, 0xff);
+  for (const { read, latest, expected } of [
+    { read: launcherDevice('1.1.12'), latest: '2.0.0', expected: '1.1.12' },
+    { read: launcherDevice('1.0.9'), latest: '1.1.13', expected: '1.1.13' },
+    { read: blank, latest: '1.1.13', expected: '1.1.13' },
+    { read: blank, latest: '2.0.0', expected: '2.0.0' },
+    { read: launcherDevice('2.0.0'), latest: '1.1.13', expected: '2.0.0' },
+  ]) {
+    let selected;
+    const plan = await multi({ ...fields, read, latestLauncher: async () => {
+      const bytes = image('SDGOODS_LAUNCHER', latest);
+      return { bytes, identity: applicationIdentity(bytes), release: { id: 50, version: latest } };
+    }, slotCover: version => {
+      selected = version;
+      return prepareSlotCover(async () => null, fields.identity.project, fields.detail, version);
+    } });
+    assert.equal(selected, expected);
+    assert.equal(plan.startup.version, expected);
+    const reserve = plan.images.find(file => file.name === 'application-cover.bin');
+    assert.equal(reserve.data.length, slotCoverBytes);
+    if (expected.startsWith('1.')) {
+      assert.equal(reserve.data.subarray(0, 8).toString(), 'SGAPP001');
+      assert.equal(reserve.data.readUInt32LE(12), 0);
+    } else assert.ok(reserve.data.every(byte => byte === 0xff));
+  }
+});
+
+test('launcher 1.x records bind a baseline JPEG and UTF-8 play metadata to the application', async () => {
+  const jpeg = await sharp({ create: { width: 112, height: 112, channels: 3, background: '#bc405a' } }).jpeg().toBuffer();
+  const { detail } = fixture(), title = 'A' + '蜂'.repeat(30), category = '巢'.repeat(10);
+  const reserve = encodeSlotPlayRecord(jpeg, 'TEST_PLAY', { ...detail, title, category: { name: category } });
+  const jpegStart = 24 + reserve.readUInt32LE(8), end = jpegStart + reserve.readUInt32LE(12);
+  assert.equal(reserve.readUInt32LE(16), crc32(reserve.subarray(24, end)));
+  assert.equal(reserve.readUInt32LE(20), 0);
+  assert.deepEqual(JSON.parse(reserve.subarray(24, jpegStart).toString()), { project: 'TEST_PLAY', playId: detail.id,
+    title: 'A' + '蜂'.repeat(20), category: '巢'.repeat(7) });
+  assert.ok(same(reserve.subarray(jpegStart, end), jpeg));
+  const decoded = await sharp(reserve.subarray(jpegStart, end)).metadata();
+  assert.deepEqual([decoded.width, decoded.height, decoded.isProgressive], [112, 112, false]);
+  assert.ok(reserve.subarray(end).every(byte => byte === 0xff));
 });
 
 test('serial execution refuses changed devices/layouts and never commits a table after a bad app write', async () => {
