@@ -20,6 +20,15 @@ test('resolves the deployed Apple Silicon manifest through one same-origin reque
   assert.equal(fetched.mock.callCount(), 1);
 });
 
+test('accepts installers published before the release repository moved', async t => {
+  const { version, macArm64Url } = deployedManifest;
+  const legacy = { version, macArm64Url: macArm64Url.replace('/deotamade/', '/suoyousheng-bot/') };
+  assert.notEqual(legacy.macArm64Url, macArm64Url);
+  t.mock.method(globalThis, 'fetch', async () => Response.json(legacy));
+
+  assert.deepEqual(await latestMacDownload(new AbortController().signal), { version, url: legacy.macArm64Url });
+});
+
 test('distinguishes an explicitly empty manifest from an unavailable one', async t => {
   const responses = [Response.json(null), new Response(null, { status: 503 })];
   t.mock.method(globalThis, 'fetch', async () => responses.shift());
@@ -36,6 +45,7 @@ test('rejects a different release version, architecture, or host', async t => {
     { version: '1.0.0', macArm64Url },
     { version, macArm64Url: macArm64Url.replace('-mac-arm64.dmg', '-mac-x64.dmg') },
     { version, macArm64Url: macArm64Url.replace('github.com', 'example.com') },
+    { version, macArm64Url: macArm64Url.replace('/deotamade/', '/someone-else/') },
     { version },
   ];
   t.mock.method(globalThis, 'fetch', async () => Response.json(manifests.shift()));
