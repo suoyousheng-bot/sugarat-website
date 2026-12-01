@@ -5,7 +5,7 @@ export async function bot(operation, signal) {
   const response = await fetch('/api/sugarat-community', { method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(60000)]),
     headers: { 'Content-Type': 'application/json', 'X-Sugarat-Account': accountState().account || '' }, body: JSON.stringify(operation) });
   const body = await response.json();
-  if (!response.ok) { const error = new Error(body.error?.message || 'The community request failed.'); error.code = body.error?.code; if (response.status === 401) { requireSignIn(); } if (response.status === 409) void refreshAccount().catch(() => {}); throw error; }
+  if (!response.ok) { const error = new Error(body.error?.message || 'The community request failed.'); error.code = body.error?.code; error.status = response.status; error.outcome = body.error?.outcome === 'rejected' ? 'rejected' : 'unknown'; if (response.status === 401) { requireSignIn(); } if (response.status === 409) void refreshAccount().catch(() => {}); throw error; }
   return body.data;
 }
 export const readBot = (path, signal) => bot({ method: 'GET', path }, signal);

@@ -276,3 +276,28 @@ test('the upload gateway issues receipts for regional S3 cover and firmware gran
     assert.equal(data.url, base + 'upload.bin?X-Amz-Signature=fixture%2Bsignature'); assert.ok(data.receipt);
   }
 });
+
+test('platform name validation is a definite rejection while upstream failures keep an unknown outcome', async () => {
+  const { platformData } = await import('../server/platform/account.js');
+  await assert.rejects(() => platformData(Response.json({ code: 1001, message: "('validateError', '产品名称 [test] 已存在')" })), error => error.code === 'PRODUCT_NAME_EXISTS' && error.status === 409 && /different title/.test(error.message));
+  await assert.rejects(() => platformData(Response.json({ code: 1001, message: "('validateError', 'Category is invalid')" })), error => error.code === 'VALIDATION_ERROR' && error.status === 422 && error.message === 'Category is invalid');
+  await assert.rejects(() => platformData(Response.json({ code: 1001, message: 'Invalid details' }, { status: 400 })), error => error.status === 400);
+  await assert.rejects(() => platformData(Response.json({ code: 99, message: 'Storage failed' }, { status: 502 })), error => error.status === 502 && error.code === 'PLATFORM_ERROR');
+});
+
+test('save errors distinguish a rejected name from an unconfirmed product creation without retrying', async () => {
+  const grant = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);
+  const draft = { saveDraft: true, name: 'test', description: '', category_id: 1, extra_info: { play: { content: '', requirements: '', testing: '', license: '', tags: [] } } };
+  for (const [replyKind, status, outcome, code] of [['name', 409, 'rejected', 'PRODUCT_NAME_EXISTS'], ['network', 502, 'unknown', 'PLATFORM_UNAVAILABLE'], ['upstream', 502, 'unknown', 'PLATFORM_ERROR']]) {
+    let saves = 0;
+    const handle = makeCommunityHandler(async url => {
+      if (url.endsWith('/api/product-hardwares/all')) return reply([{ id: 17, name: 'Sugarat' }]);
+      if (url.endsWith('/api/product-categories/all')) return reply([{ id: 1, name: 'Music' }]);
+      saves++;
+      if (replyKind === 'network') throw new TypeError('Connection lost');
+      return replyKind === 'name' ? Response.json({ code: 1001, message: "('validateError', '产品名称 [test] 已存在')" }) : Response.json({ code: 99, message: 'Temporary failure' }, { status: 502 });
+    });
+    const response = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + grant }, body: JSON.stringify({ method: 'POST', action: 'save-product', body: draft }) }), env);
+    assert.equal(response.status, status); const error = (await response.json()).error; assert.equal(error.outcome, outcome); assert.equal(error.code, code); assert.equal(saves, 1);
+  }
+});

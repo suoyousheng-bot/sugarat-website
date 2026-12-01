@@ -74,7 +74,8 @@ export async function openEditor(product) {
   const next = dialog.querySelector('[data-wizard-next]'), back = dialog.querySelector('[data-wizard-back]'), release = form.querySelector('[value="release"]'), content = dialog.querySelector('.wizard-content');
   function controls() {
     back.hidden = step === 0; next.hidden = step === 2; release.hidden = step !== 2;
-    for (const button of [...stepButtons, next, back, ...form.querySelectorAll('[type="submit"]')]) button.disabled = busy || navigating || uncertain || button === release && released;
+    for (const button of [...stepButtons, next, back]) button.disabled = busy || navigating;
+    for (const button of form.querySelectorAll('[type="submit"]')) button.disabled = busy || navigating || uncertain || button === release && released;
     content.inert = busy;
   }
   function reviewSignature() {
@@ -137,8 +138,8 @@ export async function openEditor(product) {
     dialog.querySelector('[data-image-facts]').textContent = `${facts.project} · v${facts.version} · ${facts.bytes.length.toLocaleString()} bytes · integrity checked`;
   }
   async function navigate(target) {
-    if (busy || navigating || uncertain) return;
-    status.textContent = ''; navigating = true; controls();
+    if (busy || navigating) return;
+    if (!uncertain) status.textContent = ''; navigating = true; controls();
     try {
       if (target > step) for (let index = step; index < target; index++) {
         if (!validateStep(index)) return;
@@ -257,7 +258,7 @@ export async function openEditor(product) {
     if (!savingDraft && (!validateStep(0) || !validateStep(1))) return;
     if (!savingDraft && (compatibilitySignature !== reviewSignature() || sharingSignature !== reviewSignature())) { showStep(2); status.textContent = 'Confirm launcher requirements, sharing rights and file contents before uploading.'; return; }
     busy = true; close.disabled = true; controls();
-    let creatingProduct = false, submittingFirmware = false;
+    let creatingProduct = false, submittingFirmware = false, recoveryField = null;
     try {
       guard(); const values = new FormData(form), file = form.elements.firmware.files[0], cover = form.elements.cover.files[0];
       const tags = [...new Set(String(values.get('tags')).split(/[,，]/u).map(v => v.trim()).filter(Boolean))];
@@ -291,9 +292,11 @@ export async function openEditor(product) {
       window.dispatchEvent(new Event('sugarat:plays-changed')); await loadVersions();
       dialog.querySelector('[data-library-link]').hidden = false;
     } catch (error) {
-      uncertain = error.code === 'FIRMWARE_VERSION_EXISTS' ? false : creatingProduct || submittingFirmware;
+      uncertain = error.outcome === 'rejected' || error.code === 'FIRMWARE_VERSION_EXISTS' ? false : creatingProduct || submittingFirmware;
+      if (error.code === 'PRODUCT_NAME_EXISTS') { showStep(0); recoveryField = form.elements.title; recoveryField.setCustomValidity(error.message); }
+      if (uncertain || error.code === 'PRODUCT_NAME_EXISTS') dialog.querySelector('[data-library-link]').hidden = false;
       if (error.code === 'FIRMWARE_VERSION_EXISTS') { checkedImage = null; showStep(1); const facts = dialog.querySelector('[data-image-facts]'); facts.dataset.state = 'error'; facts.textContent = error.message; }
       status.textContent = `${error.message}${productId ? ` Play ID: ${productId}.` : ''}${uncertain ? ' The save may have reached the platform. Refresh My plays before retrying.' : ''}`;
-    } finally { busy = false; close.disabled = false; controls(); }
+    } finally { busy = false; close.disabled = false; controls(); if (recoveryField) { recoveryField.focus(); recoveryField.reportValidity(); } }
   };
 }

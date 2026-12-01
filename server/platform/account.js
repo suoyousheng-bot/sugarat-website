@@ -59,7 +59,14 @@ export function rejected(response, body) {
 export async function platformData(response) {
   const body = await boundedJson(response);
   if (rejected(response, body)) throw new PlatformError('Please sign in to your Sugarat account again.', 401, 'AUTH_REQUIRED');
-  if (!response.ok || body.code !== 0) throw new PlatformError(typeof body.message === 'string' ? body.message.slice(0, 500) : 'The platform request failed.', response.status === 429 ? 429 : 502, 'PLATFORM_ERROR');
+  if (!response.ok || body.code !== 0) {
+    const message = typeof body.message === 'string' ? body.message.slice(0, 500) : '';
+    const validation = body.code === 'validateError' || /^\(?\s*['"]?validateError['"]?\s*[, :]/u.test(message);
+    const nameConflict = /产品名称.*(?:已存在|已经存在)|product name.*(?:already exists|already in use)/iu.test(message);
+    if (nameConflict && (validation || response.ok || [400, 409, 422].includes(response.status))) throw new PlatformError('A play with this name already exists. Choose a different title, or open the existing play from My Plays.', 409, 'PRODUCT_NAME_EXISTS');
+    if (validation) throw new PlatformError(message.replace(/^\(\s*['"]validateError['"]\s*,\s*['"]([\s\S]*)['"]\s*\)$/u, '$1'), 422, 'VALIDATION_ERROR');
+  }
+  if (!response.ok || body.code !== 0) throw new PlatformError(typeof body.message === 'string' ? body.message.slice(0, 500) : 'The platform request failed.', [400, 403, 404, 409, 422, 429].includes(response.status) ? response.status : 502, 'PLATFORM_ERROR');
   return body.data;
 }
 export function makeAccountHandler(send = fetch) {

@@ -68,7 +68,7 @@ export function makeCommunityHandler(send = fetch) {
         if (extra.category != null) throw new PlatformError('Choose a category from the platform catalog.');
         const categories = await call('/api/product-categories/all');
         if (!Array.isArray(categories) || !categories.some(row => row.id === product.category_id)) throw new PlatformError('This category is no longer available. Refresh the category list.');
-        if (extra.source_url) { const u = new URL(extra.source_url); if (u.protocol !== 'https:' || u.username || u.password) throw new PlatformError('Source URL must use HTTPS.'); }
+        if (extra.source_url) { let u; try { u = new URL(extra.source_url); } catch (error) { throw new PlatformError('Source URL must use HTTPS.'); } if (u.protocol !== 'https:' || u.username || u.password) throw new PlatformError('Source URL must use HTTPS.'); }
         if (body.coverReceipt) {
           const receipt = await unseal(env, 'upload', body.coverReceipt);
           if (receipt?.account !== current.account || receipt.kind !== 'cover') throw new PlatformError('Cover upload expired. Upload it again.');
@@ -116,7 +116,7 @@ export function makeCommunityHandler(send = fetch) {
       else if (input.action === 'delete-product' && id(input.productId)) data = await call(`/api/products/${input.productId}`, 'DELETE');
       else throw new PlatformError('Unsupported community operation.');
       return json({ data });
-    } catch (error) { return json({ error: { code: error.code || 'PLATFORM_UNAVAILABLE', message: error instanceof PlatformError ? error.message : 'The community service could not complete the request. Refresh before retrying a save.' } }, error.status || 502); }
+    } catch (error) { return json({ error: { code: error.code || 'PLATFORM_UNAVAILABLE', message: error instanceof PlatformError ? error.message : 'The community service could not complete the request. Refresh before retrying a save.', outcome: error instanceof PlatformError && [400, 401, 403, 404, 409, 422, 429].includes(error.status) ? 'rejected' : 'unknown' } }, error.status || 502); }
   };
 }
 export const handlePlatformCommunity = makeCommunityHandler();
