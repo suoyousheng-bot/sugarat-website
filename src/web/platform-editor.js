@@ -1,3 +1,4 @@
+import { recordUploadedPlay } from './personal-publication-result.js';
 import { creatorPlatforms, checkedCreatorLinks } from '../shared/personal-play-fields.js';
 import { isLauncherPlay, launcherUsbOnly } from './firmware-kind.js';
 import { modal } from './community-ui.js';
@@ -285,8 +286,12 @@ export async function openEditor(product) {
         await putUpload(grant.url, facts.bytes, 'application/octet-stream', signal);
         status.textContent = 'Registering the firmware version…'; submittingFirmware = true;
         const uploaded = await mutate('create-firmware', { body: { receipt: grant.receipt, project: facts.project, version: facts.version, md5: facts.md5, sha256: facts.sha256, changelog: values.get('changelog'), isPublic: values.get('public') === 'on', creatorLinks } });
+        if (!Number.isSafeInteger(uploaded?.id) || uploaded.id < 1) throw new Error('The platform did not confirm the firmware record. Check My Plays before retrying.');
         submittingFirmware = false; released = true;
-        status.textContent = `Play ${productId} saved. Firmware v${facts.version}: ${uploaded.review_status || 'private'}.`;
+        dialog.close();
+        recordUploadedPlay({ account, productId, version: facts.version, reviewStatus: uploaded.review_status, isPublic: values.get('public') === 'on' });
+        if (!/^#\/play\/mine(?:[?]|$)/u.test(location.hash)) location.hash = '#/play/mine';
+        return;
       } else status.textContent = `Draft saved to your account. Play ${productId}.`;
       if (!savingDraft) form.elements.firmware.value = ''; form.elements.firmware.required = true; hasCover = hasCover || Boolean(coverReceipt); form.elements.cover.required = !hasCover;
       window.dispatchEvent(new Event('sugarat:plays-changed')); await loadVersions();

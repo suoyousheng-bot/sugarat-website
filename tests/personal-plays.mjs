@@ -46,3 +46,14 @@ test('BIN preflight includes rejected versions and allows an unused integer code
     await verifyNewVersion(7, { versionCode: 20001, version: '2.0.1' }, new AbortController().signal);
   } finally { globalThis.fetch = original; }
 });
+
+test('upload notices are consumed once and never shown for another account', async () => {
+  const { recordUploadedPlay, takeUploadedPlay } = await import('../src/web/personal-publication-result.js');
+  const original = globalThis.window; globalThis.window = new EventTarget();
+  try {
+    const result = { account: 'first', productId: 7, version: '1.0.0', reviewStatus: 'pending', isPublic: true };
+    recordUploadedPlay(result); assert.equal(takeUploadedPlay('second'), null); assert.equal(takeUploadedPlay('first'), null);
+    recordUploadedPlay(result); assert.deepEqual(takeUploadedPlay('first'), result); assert.equal(takeUploadedPlay('first'), null);
+    recordUploadedPlay(result); assert.equal(takeUploadedPlay(null), null); assert.equal(takeUploadedPlay('first'), null);
+  } finally { if (original === undefined) delete globalThis.window; else globalThis.window = original; }
+});
