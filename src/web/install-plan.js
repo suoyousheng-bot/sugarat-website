@@ -10,8 +10,9 @@ export const multiHashes = new Set([
   'ccc48302d4127954f2524acac2e55fcbfef9edf6583a831429d2c5d5c7fc77a0',
   'd61d3f6723e3199be124b3796df5dfc59f8162b9876218641ebe924c9bd47cf9',
 ]);
+// The Sugarat launcher bootloader (ESP-IDF 5.5.4, WARN startup logs, no image validation at boot), shared with the desktop installer.
 export const platformFiles = [
-  { name: 'sugarat-platform-bootloader.bin', bytes: 20832, sha256: '43563a35a605f7051ea5545cce31b223b9856d131f7564490149ba3eb12d5a3b' },
+  { name: 'sugarat-platform-bootloader.bin', bytes: 18992, sha256: '24164520031f8ed935f4966d31e1b0e2a5f4b387328b0d90257c505b77347f94' },
 ];
 /** Platform releases install into the launcher once official or review-approved. */
 export function multiCompatible(release) {
