@@ -30,9 +30,16 @@ function setup(t, options = {}) {
       const extra = options.accessory ? {...product(),productType:options.preview?'Website preview':'Corsages',id:'gid://shopify/Product/3',handle:'real-cover',title:'Real cover',variants:{pageInfo:{hasNextPage:false},nodes:[{...product().variants.nodes[0],id:'gid://shopify/ProductVariant/4',sku:'P01'}]}} : null;
       return Response.json({data:{products:{nodes:[p,...(extra?[extra]:[]),...(options.products||[])],pageInfo:{hasNextPage:false}}}});
     }
+    if (body.query.includes('WebsiteCartDiscount')) return Response.json({ data: { cartDiscountCodesUpdate: {
+      userErrors: [],
+      cart: { checkoutUrl: `https://${domain}/cart/c/event`, discountCodes: [
+        { code: 'LAUNCHSET20', applicable: options.discountApplicable !== false },
+      ] },
+    } } });
     const lines = body.variables.input.lines;
     const quantity = lines.reduce((sum,line)=>sum+line.quantity,0);
     return Response.json({data:{cartCreate:{userErrors:options.userErrors?[{message:'not available'}]:[],warnings:options.warning?[{code:'MERCHANDISE_NOT_ENOUGH_STOCK'}]:[],cart:{
+      id: 'gid://shopify/Cart/test',
       checkoutUrl:options.checkoutUrl||`https://${domain}/cart/c/test?key=secret-cart-key`,
       cost:{subtotalAmount:{amount:options.cartAmount||String(99.5*quantity),currencyCode:'USD'}},
       lines:{nodes:options.missingLine?[]:lines.map(line=>({quantity:line.quantity,merchandise:{id:line.merchandiseId}}))}
@@ -134,6 +141,27 @@ test('Only the configured Shopify checkout host and cart paths are allowed',()=>
   assert.equal(validShopifyCheckout(`https://${domain}/cart/c/a?key=k`,domain),true);
   for(const url of [`https://evil.example/cart/c/a`,`http://${domain}/cart/c/a`,`https://${domain}/unrelated`,`https://u:p@${domain}/cart/c/a`]) assert.equal(validShopifyCheckout(url,domain),false);
 });
+for (const discountApplicable of [true, false]) {
+  test(`Launch offer requires Shopify to confirm applicability (${discountApplicable})`, async t => {
+    const bundle = product();
+    bundle.id = 'gid://shopify/Product/11';
+    bundle.handle = 'button-twist-launch';
+    bundle.variants.nodes[0].id = 'gid://shopify/ProductVariant/12';
+    const shop = setup(t, { products: [bundle], discountApplicable });
+    const discountCode = 'LAUNCHSET20';
+    const ineligible = await shop.request('/api/checkout', { items: [item], discountCode });
+    assert.equal(ineligible.data.error.code, 'invalid_discount');
+    const result = await shop.request('/api/checkout', {
+      items: [{ ...item, productid: bundle.handle, bundle: 'Button + Twist' }], discountCode,
+    });
+    assert.deepEqual(shop.calls.at(-1).variables, {
+      cartId: 'gid://shopify/Cart/test', discountCodes: [discountCode],
+    });
+    assert.equal(result.status, discountApplicable ? 200 : 409);
+    if (discountApplicable) assert.equal(result.data.url, `https://${domain}/cart/c/event`);
+    else assert.equal(result.data.error.code, 'discount_unavailable');
+  });
+}
 test('The launch set uses its own Shopify variant and the confirmed set price', async t => {
   const bundle = product();
   bundle.id = 'gid://shopify/Product/11';

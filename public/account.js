@@ -260,8 +260,14 @@
     try {
       const review = await post('/api/checkout/quote', { items }, signal);
       if (!current()) return;
+      const campaignCode = new URLSearchParams(location.search).get('discount');
+      const discountCode = campaignCode === 'LAUNCHSET20' &&
+        review.items.some(item => item.productid === offers.launch.id) ? campaignCode : '';
+      const discountNote = discountCode
+        ? '<p class="ba-fine">The Button + Twist event discount will be verified by Shopify at checkout. <a href="/#/checkout">Continue without the offer</a></p>'
+        : '';
       itemHost.innerHTML = `<div class="ba-section-line"><h2>Your selection</h2><a href="#/bag">Edit bag</a></div>${itemRows(review.items, true)}`;
-      content.innerHTML = `<h2>Order review.</h2><dl class="ba-totals"><div><dt>Items</dt><dd>${money(review.subtotal, review.currency)}</dd></div><div><dt>Shipping &amp; tax</dt><dd>Shown at checkout</dd></div></dl>${button('Continue to secure checkout', 'shopify-checkout')}<p class="ba-fine">You can review shipping, tax and the final total on Shopify before you pay. No sign-in is required here.</p><p data-account-feedback class="ba-feedback ba-error" role="alert" hidden></p>`;
+      content.innerHTML = `<h2>Order review.</h2><dl class="ba-totals"><div><dt>${discountCode ? 'Items before discount' : 'Items'}</dt><dd>${money(review.subtotal, review.currency)}</dd></div><div><dt>Shipping &amp; tax</dt><dd>Shown at checkout</dd></div></dl>${discountNote}${button('Continue to secure checkout', 'shopify-checkout')}<p class="ba-fine">You can review shipping, tax and the final total on Shopify before you pay. No sign-in is required here.</p><p data-account-feedback class="ba-feedback ba-error" role="alert" hidden></p>`;
       content.querySelector('[data-account-action="shopify-checkout"]').onclick = async event => {
         const action = event.currentTarget;
         if (action.disabled) return;
@@ -270,7 +276,7 @@
           const result = await post('/api/checkout', {items: review.items.map(item => ({
             productid: item.productid, variant: item.variant, bundle: item.bundle,
             screen: item.screen, quantity: item.quantity, expectedUnitAmount: item.unitAmount,
-          }))}, signal);
+          })), ...(discountCode ? { discountCode } : {})}, signal);
           if (!current()) return;
           const url = new URL(result.url);
           if (url.protocol !== 'https:' || url.hostname !== store.storeDomain || url.username || url.password || !/^\/(?:cart\/c\/|checkouts\/)/.test(url.pathname)) throw new Error('The checkout link could not be verified.');
