@@ -162,6 +162,40 @@ for (const discountApplicable of [true, false]) {
     else assert.equal(result.data.error.code, 'discount_unavailable');
   });
 }
+test('The website checkout carries the event discount without requiring a launch product in SugarOffer', async () => {
+  const launchItem = { ...item, productid: 'button-twist-launch', bundle: 'Button + Twist', unitAmount: 12900 };
+  const checkout = {}, feedback = { isConnected: true };
+  const content = { isConnected: true, querySelector: selector =>
+    selector.includes('shopify-checkout') ? checkout : feedback };
+  const container = { querySelector: selector =>
+    selector === '[data-account-content]' ? content : {} };
+  const window = {
+    SugarOffer: { core: { id: item.productid }, has: () => false, setStore() {} },
+    BineuCommerce: { getBagItems: () => [launchItem] },
+    addEventListener() {},
+  };
+  let checkoutRequest, redirect;
+  const context = vm.createContext({
+    window, document: { querySelectorAll: () => [] }, URL, URLSearchParams, AbortController,
+    setTimeout, clearTimeout,
+    location: { search: '?discount=LAUNCHSET20', assign: url => { redirect = url; } },
+    async fetch(path, options) {
+      if (path === '/api/store/status') return Response.json({ provider: 'shopify', catalogAvailable: true, storeDomain: domain });
+      if (path === '/api/checkout/quote') return Response.json({ items: [launchItem], subtotal: 12900, currency: 'usd' });
+      if (path === '/api/checkout') {
+        checkoutRequest = JSON.parse(options.body);
+        return Response.json({ url: `https://${domain}/cart/c/event` });
+      }
+      return Response.json({});
+    },
+  });
+  vm.runInContext(readFileSync(new URL('../public/account.js', import.meta.url), 'utf8'), context);
+  await window.BineuAccount.init(container, 'checkout');
+  assert.match(content.innerHTML, /Items before discount/);
+  await checkout.onclick({ currentTarget: checkout });
+  assert.equal(checkoutRequest.discountCode, 'LAUNCHSET20');
+  assert.equal(redirect, `https://${domain}/cart/c/event`);
+});
 test('The launch set uses its own Shopify variant and the confirmed set price', async t => {
   const bundle = product();
   bundle.id = 'gid://shopify/Product/11';

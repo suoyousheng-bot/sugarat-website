@@ -262,7 +262,7 @@
       if (!current()) return;
       const campaignCode = new URLSearchParams(location.search).get('discount');
       const discountCode = campaignCode === 'LAUNCHSET20' &&
-        review.items.some(item => item.productid === offers.launch.id) ? campaignCode : '';
+        review.items.some(item => item.productid === 'button-twist-launch') ? campaignCode : '';
       const discountNote = discountCode
         ? '<p class="ba-fine">The Button + Twist event discount will be verified by Shopify at checkout. <a href="/#/checkout">Continue without the offer</a></p>'
         : '';
