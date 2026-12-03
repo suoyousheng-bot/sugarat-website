@@ -5,6 +5,8 @@ import { ApiError, fail, json, readBody, requireSameOrigin } from './public-http
 const handles = { 'the-button': 'button-moon-silver', 'twist-studio-shell': 'twist', 'button-twist-launch': 'button-twist-launch' };
 const screens = ['button', 'heart', 'star', 'monogram', 'photo', 'profile', 'pet'];
 const coreId = 'button-moon-silver';
+const launchSetId = 'button-twist-launch';
+const launchDiscountCode = 'LAUNCHSET20';
 const bundleFor = id => id === coreId ? 'Device only' : id === 'button-twist-launch' ? 'Button + Twist' : 'Accessory only';
 export const shopifyEnabled = env => Boolean(env.SHOPIFY_STORE_DOMAIN);
 
@@ -124,9 +126,14 @@ export function validShopifyCheckout(url, domain) {
 async function createCart(env, body) {
   if (!Array.isArray(body.items) || body.items.some(item => !item || !Number.isSafeInteger(item.expectedUnitAmount))) fail(400, 'review_required', 'Review current prices before checkout.');
   const review = await quote(env, body);
+  const discountCode = body.discountCode;
+  if (discountCode !== undefined &&
+      (discountCode !== launchDiscountCode || !review.items.some(item => item.productid === launchSetId))) {
+    fail(400, 'invalid_discount', 'This offer applies to the Button + Twist launch set.');
+  }
   const data = await storefront(env, `mutation WebsiteCart($input: CartInput!) @inContext(country: US, language: EN) {
     cartCreate(input: $input) { userErrors { code message } warnings { code message }
-      cart { checkoutUrl cost { subtotalAmount { amount currencyCode } }
+      cart { id checkoutUrl cost { subtotalAmount { amount currencyCode } }
         lines(first: 100) { nodes { quantity merchandise { ... on ProductVariant { id } } } }
       }
     }
@@ -141,8 +148,22 @@ async function createCart(env, body) {
   for (const line of cart.lines.nodes) actual.set(line.merchandise.id, (actual.get(line.merchandise.id) || 0) + line.quantity);
   if (expected.size !== actual.size || [...expected].some(([id, quantity]) => actual.get(id) !== quantity)) fail(409, 'unavailable_item', 'Shopify adjusted your selection. Please review your bag.');
   if (cart.cost.subtotalAmount.currencyCode !== 'USD' || Math.round(Number(cart.cost.subtotalAmount.amount) * 100) !== review.subtotal) fail(409, 'price_changed', 'Shopify updated the price. Refresh your order review.');
-  if (!validShopifyCheckout(cart.checkoutUrl, settings(env).domain)) fail(502, 'checkout_unavailable', 'The checkout link could not be verified.');
-  return json({ url: cart.checkoutUrl });
+  let checkoutUrl = cart.checkoutUrl;
+  if (discountCode) {
+    const { cartDiscountCodesUpdate: discounted } = await storefront(env, `mutation WebsiteCartDiscount($cartId: ID!, $discountCodes: [String!]!) @inContext(country: US, language: EN) {
+      cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $discountCodes) {
+        userErrors { code message }
+        cart { checkoutUrl discountCodes { code applicable } }
+      }
+    }`, { cartId: cart.id, discountCodes: [discountCode] });
+    if (discounted?.userErrors?.length ||
+        !discounted?.cart?.discountCodes?.some(code => code.code === discountCode && code.applicable)) {
+      fail(409, 'discount_unavailable', 'Shopify could not apply the event discount. You can return to checkout without the offer.');
+    }
+    checkoutUrl = discounted.cart.checkoutUrl;
+  }
+  if (!validShopifyCheckout(checkoutUrl, settings(env).domain)) fail(502, 'checkout_unavailable', 'The checkout link could not be verified.');
+  return json({ url: checkoutUrl });
 }
 
 export async function handleShopifyRequest(request, env) {
