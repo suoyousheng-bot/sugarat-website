@@ -1,5 +1,9 @@
 /** Read the Apple Silicon installer published in the website's release manifest. */
-const releaseRoot = 'https://github.com/suoyousheng-bot/sugarat-releases/releases/download/';
+// The second root covers manifests written before the release repository moved to deotamade; GitHub redirects it.
+const releaseRoots = [
+  'https://github.com/deotamade/sugarat-releases/releases/download/',
+  'https://github.com/suoyousheng-bot/sugarat-releases/releases/download/',
+];
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-rc(?:\.(?:0|[1-9]\d*))+)?$/;
 
 /**
@@ -18,7 +22,7 @@ export async function latestMacDownload(signal) {
   if (release === null) return null;
   const { version, macArm64Url } = release;
   if (typeof version !== 'string' || !versionPattern.test(version)
-    || macArm64Url !== `${releaseRoot}v${version}/Sugarat-${version}-mac-arm64.dmg`) {
+    || !releaseRoots.some(root => macArm64Url === `${root}v${version}/Sugarat-${version}-mac-arm64.dmg`)) {
     throw new Error('Invalid desktop release manifest');
   }
   return { version, url: macArm64Url };

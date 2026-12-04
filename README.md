@@ -155,7 +155,7 @@ npm test
 
 ## 官网 Mac 安装包
 
-下载页从同域的 `/downloads/desktop.json` 读取版本和 Apple Silicon 安装包地址。Vercel 将该请求转发到 [桌面发布仓库的清单](https://github.com/suoyousheng-bot/sugarat-releases/blob/main/downloads/desktop.json)。桌面发布器在公开验证 DMG 后更新清单，每次发版无需重新部署网站。本地预览使用 `public/downloads/desktop.json` 作为离线示例，该文件不进入 Vercel 部署。
+下载页从同域的 `/downloads/desktop.json` 读取版本和 Apple Silicon 安装包地址。Vercel 将该请求转发到 [桌面发布仓库的清单](https://github.com/deotamade/sugarat-releases/blob/main/downloads/desktop.json)。安装包地址使用 `deotamade/sugarat-releases`；仓库迁移前写入的 `suoyousheng-bot/sugarat-releases` 地址仍被接受，GitHub 会把它跳转到新仓库。桌面发布器在公开验证 DMG 后更新清单，每次发版无需重新部署网站。本地预览使用 `public/downloads/desktop.json` 作为离线示例，该文件不进入 Vercel 部署。
 
 ## Sugarat 平台登录与新版社区（2026-11-13）
 
