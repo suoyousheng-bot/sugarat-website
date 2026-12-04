@@ -91,7 +91,15 @@
       if (rendered.get(node)!==item) {
         node.dataset.work=item.id;
         node.href=typeof item.href==='string' && item.href.startsWith('#/play/') ? item.href : '#/play/'+encodeURIComponent(item.id);
-        node.setAttribute('aria-label',item.name);
+        const code=node.querySelector('.hb-download-code');
+        if (item.downloadCode) {
+          const badge=code || document.createElement('span');
+          badge.className='hb-download-code';
+          badge.textContent=item.downloadCode;
+          if (!code) node.append(badge);
+        } else code?.remove();
+        node.setAttribute('aria-label',item.downloadCode
+          ? item.name+', download code '+item.downloadCode : item.name);
         const image=node.firstElementChild;
         if (image.getAttribute('src')!==item.image) image.src=item.image;
         image.style.backgroundColor=item.color || '';

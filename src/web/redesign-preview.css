@@ -94,3 +94,56 @@ body #support-chat {
   color: var(--dev-ink);
   padding-top: clamp(16px, 3vw, 40px);
 }
+
+.redesign-play .hp-index .hp-index-heading {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.redesign-play-layout {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #a6b8c1;
+  border-radius: 99px;
+}
+
+.redesign-play-layout button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: #15344a;
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.redesign-play-layout button[aria-pressed="true"] {
+  background: #15344a;
+  color: #fffdf7;
+}
+
+.redesign-play-layout button:focus-visible {
+  outline: 2px solid #245b80;
+  outline-offset: 2px;
+}
+
+.redesign-play .hb-download-code {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  padding: 2px 5px;
+  border-radius: 99px;
+  background: #13293e;
+  color: #fffdf7;
+  font: 700 10px/1.2 var(--sa-mono, monospace);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.redesign-play [data-play-list] {
+  margin-bottom: 1rem;
+}

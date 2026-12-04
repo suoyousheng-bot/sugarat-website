@@ -1,7 +1,7 @@
 import './redesign-preview.css';
 import { latestMacDownload } from './desktop-download.js';
-import { api, list, coverUrl, esc } from './community-client.js';
-import { createPlay, openPlay } from './community-ui.js';
+import { api, list, card, coverUrl, esc } from './community-client.js';
+import { createPlay, handlePlayCardClick, openPlay } from './community-ui.js';
 import { accountState, initPlatformAccount, onAccount } from './platform-account.js';
 import { highlightsMarkup, mountPlayHighlights } from './play-highlights.js';
 import { initGettingStarted } from './getting-started.js';
@@ -23,7 +23,7 @@ const playId = /^[1-9]\d*$/;
 const categories = '<button type="button" data-category="" aria-pressed="true">All</button>';
 const developerToolsUrl = '/#/community?section=ide-download';
 const openCreatePlay = () => createPlay({ developerToolsUrl });
-const collection = '<article class="hp hp-collection redesign-play"><header class="hp-dye-hero"><picture><source media="(max-width: 760px)" srcset="/assets/foldout/original-letter.webp"><img src="/assets/foldout/letter-wide.webp" width="1426" height="800" alt=""></picture><div class="hp-dye-copy"><img class="hp-dye-mark" src="/assets/heart-home/sugarbit.svg" width="140" height="34" alt="Sugar Bit"><h1>Touch &amp; play.</h1><p>Games, music and tiny companions for your Button.</p><div class="hp-dye-actions"><button class="hp-start" type="button" data-show-chart>Explore the chart</button><button class="hp-inline" type="button" data-browse>Browse Sugar Bits</button><a class="hp-inline" href="#/play?section=wolf" data-meet-wolf>Meet Black Wolf</a></div></div></header>' + highlightsMarkup + '<section class="hp-index hp-wrap" aria-labelledby="hp-library-title"><div class="hp-index-heading"><h2 id="hp-library-title" tabindex="-1">The collection</h2></div><div class="hp-toolbar"><div class="hp-chips" role="group" aria-label="Play categories">' + categories + '</div><label class="hp-search"><span class="sr-only">Search published plays</span><input type="search" placeholder="Search published plays"></label></div><p data-results role="status">Loading published plays…</p><div class="hb-gallery" data-gallery hidden><div class="hb-viewport" data-bubble-viewport role="group" aria-label="Published play covers"><div class="hb-board"></div></div><div class="hb-caption"><div class="hb-credit" aria-live="polite"><h3 data-bubble-name></h3><p data-bubble-line></p></div><div class="hb-zoom" role="group" aria-label="Collection zoom"><button type="button" data-bubble-zoom="-1" aria-label="Zoom out">−</button><output class="sr-only" data-bubble-percent>100%</output><button type="button" data-bubble-zoom="1" aria-label="Zoom in">+</button></div></div></div><div class="redesign-play-links" data-play-links></div><div class="redesign-play-pagination"><button class="hp-inline" type="button" data-retry hidden>Try again</button><button class="hp-inline" type="button" data-more hidden>More plays</button></div></section><div class="hp-maker-link hp-wrap"><div><h2>Make a Sugar Bit.</h2><p>Publish your own play to the Sugarat community.</p></div><button class="hp-start" type="button" data-create>Create a play</button></div></article>';
+const collection = '<article class="hp hp-collection redesign-play"><header class="hp-dye-hero"><picture><source media="(max-width: 760px)" srcset="/assets/foldout/original-letter.webp"><img src="/assets/foldout/letter-wide.webp" width="1426" height="800" alt=""></picture><div class="hp-dye-copy"><img class="hp-dye-mark" src="/assets/heart-home/sugarbit.svg" width="140" height="34" alt="Sugar Bit"><h1>Touch &amp; play.</h1><p>Games, music and tiny companions for your Button.</p><div class="hp-dye-actions"><button class="hp-start" type="button" data-show-chart>Explore the chart</button><button class="hp-inline" type="button" data-browse>Browse Sugar Bits</button><a class="hp-inline" href="#/play?section=wolf" data-meet-wolf>Meet Black Wolf</a></div></div></header>' + highlightsMarkup + '<section class="hp-index hp-wrap" aria-labelledby="hp-library-title"><div class="hp-index-heading"><h2 id="hp-library-title" tabindex="-1">The collection</h2><div class="redesign-play-layout" role="group" aria-label="Collection layout"><button type="button" data-play-layout="covers" aria-pressed="true">Covers</button><button type="button" data-play-layout="list" aria-pressed="false">List</button></div></div><div class="hp-toolbar"><div class="hp-chips" role="group" aria-label="Play categories">' + categories + '</div><label class="hp-search"><span class="sr-only">Search published plays</span><input type="search" placeholder="Search published plays"></label></div><p data-results role="status">Loading published plays…</p><div class="hb-gallery" data-gallery hidden><div class="hb-viewport" data-bubble-viewport role="group" aria-label="Published play covers"><div class="hb-board"></div></div><div class="hb-caption"><div class="hb-credit" aria-live="polite"><h3 data-bubble-name></h3><p data-bubble-line></p></div><div class="hb-zoom" role="group" aria-label="Collection zoom"><button type="button" data-bubble-zoom="-1" aria-label="Zoom out">−</button><output class="sr-only" data-bubble-percent>100%</output><button type="button" data-bubble-zoom="1" aria-label="Zoom in">+</button></div></div></div><div class="redesign-play-links" data-play-links></div><div class="live-community-grid" data-play-list aria-label="Published plays" hidden></div><div class="redesign-play-pagination"><button class="hp-inline" type="button" data-retry hidden>Try again</button><button class="hp-inline" type="button" data-more hidden>More plays</button></div></section><div class="hp-maker-link hp-wrap"><div><h2>Make a Sugar Bit.</h2><p>Publish your own play to the Sugarat community.</p></div><button class="hp-start" type="button" data-create>Create a play</button></div></article>';
 
 let dispose;
 let pendingDetail = null;
@@ -38,6 +38,9 @@ window.HeartPlay = {
     const root = main.querySelector('.redesign-play');
     const status = root.querySelector('[data-results]');
     const links = root.querySelector('[data-play-links]');
+    const listRoot = root.querySelector('[data-play-list]');
+    const layouts = root.querySelector('.redesign-play-layout');
+    const layoutButtons = layouts.querySelectorAll('button');
     const galleryRoot = root.querySelector('[data-gallery]');
     const gallery = window.SugarBubbles.mount(galleryRoot);
     const filters = root.querySelector('.hp-chips');
@@ -47,6 +50,24 @@ window.HeartPlay = {
     const lifetime = new AbortController();
     mountPlayHighlights(root, { signal: lifetime.signal, openPlay });
     let request, timer, category = '', next = 1, items = [];
+    let layout = 'covers', hasCovers = false;
+
+    function updateLayout() {
+      for (const button of layoutButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.playLayout === layout));
+      }
+      galleryRoot.hidden = layout !== 'covers' || !hasCovers;
+      links.hidden = layout !== 'covers';
+      listRoot.hidden = layout !== 'list' || !items.length;
+    }
+
+    layouts.addEventListener('click', event => {
+      const button = event.target.closest('[data-play-layout]');
+      if (!button) return;
+      layout = button.dataset.playLayout;
+      updateLayout();
+    });
+    listRoot.addEventListener('click', handlePlayCardClick);
     const refresh = () => void load();
     const unsubscribe = onAccount(refresh);
     dispose = () => {
@@ -58,13 +79,14 @@ window.HeartPlay = {
     };
     function renderItems() {
       const covers = items.filter(coverUrl);
-      galleryRoot.hidden = !covers.length;
+      hasCovers = covers.length > 0;
       gallery.show(covers.map(play => ({
         id: String(play.id), name: play.title, line: play.summary, image: coverUrl(play),
-        href: '#/play/' + play.id, color: '#d8e8e6',
+        href: '#/play/' + play.id, color: '#d8e8e6', downloadCode: play.downloadCode,
       })));
-      links.classList.toggle('sr-only', covers.length > 0);
-      links.innerHTML = items.map(play => '<a href="#/play/' + play.id + '"><strong>' + esc(play.title) + '</strong><span>' + esc(play.category.name) + ' · ' + esc(play.author.nickname) + ' · v' + esc(play.latestVersion.version) + '</span></a>').join('');
+      links.innerHTML = items.filter(play => !coverUrl(play)).map(play => '<a href="#/play/' + play.id + '"><strong>' + esc(play.title) + '</strong><span>' + esc(play.category.name) + ' · ' + esc(play.author.nickname) + ' · v' + esc(play.latestVersion.version) + '</span></a>').join('');
+      listRoot.innerHTML = items.map(play => card(play, true)).join('');
+      updateLayout();
     }
     async function load(append = false) {
       request?.abort();
