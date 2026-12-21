@@ -156,6 +156,7 @@ function mount(root, signal) {
     });
     code.value = '';
     code.oninput();
+    fitKeyboard();
     dialog.showModal();
   };
   code.oninput = () => {
@@ -183,11 +184,15 @@ function mount(root, signal) {
   function fitKeyboard() {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    dialog.style.setProperty('--keyboard', Math.max(0, innerHeight - viewport.height - viewport.offsetTop) + 'px');
+    dialog.style.setProperty('--keyboard', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
+    dialog.classList.toggle('compact', viewport.height < 340);
+    dialog.classList.toggle('short', viewport.height < 240);
     dialog.style.setProperty('--visible-height', viewport.height + 'px');
   }
   window.visualViewport?.addEventListener('resize', fitKeyboard, { signal });
-  fitKeyboard();
+  // Focusing the code can pan the visual viewport after the keyboard resizes it.
+  window.visualViewport?.addEventListener('scroll', fitKeyboard, { signal });
+  window.addEventListener('resize', fitKeyboard, { signal });
   translate();
   run(load);
 }

@@ -40,6 +40,13 @@ select{flex:1;min-width:0;appearance:none;text-align:right;font-weight:550;color
 label:after{content:'›';font:22px Arial;color:#997f87}
 footer{font-size:13px;color:#786c71;margin:18px 0}
 dialog{border:0;background:#fcf9f4;color:inherit;border-radius:28px 28px 0 0;width:100%;max-width:460px;max-height:var(--visible-height,100dvh);margin:auto auto var(--keyboard,0px);padding:24px 22px max(28px,env(safe-area-inset-bottom))}
+dialog.compact{padding:6px 16px 8px;border-radius:16px 16px 0 0;overscroll-behavior:contain}
+.compact p{margin:2px 0 8px;font-size:14px}
+.compact .digits span{height:48px}
+.compact .digits+button{margin-top:8px;min-height:44px}
+.short p{display:none}
+.short .flex{margin-bottom:4px}
+.short h3{font-size:19px}
 dialog::backdrop{background:#20111e66}
 dialog p{color:#6e5f65;font-size:15px;margin:12px 0 22px}
 #close{border-radius:50%;width:44px;background:#eee7e5;font:24px Arial}

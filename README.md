@@ -8,6 +8,8 @@
 
 设备列表中的“解除绑定”经确认后从账号注销所选徽章，保留智能体。徽章联网后重新认证，收到密钥撤销响应时重新申请配对码。
 
+配对弹窗随手机键盘上方的可视区域移动。验证时可将可视高度缩至 170 CSS 像素，再将可视区域向下平移 66 像素，检查六位输入格、关闭和确认按钮是否同时可见。
+
 配对卡片的英文和数字使用启动器点阵字形，中文使用系统字体。安装 fonttools 和 brotli 后，在官网根目录运行 `python3 scripts/export-saycraft-font.py /path/to/ThinkReady` 更新字体。
 
 网页角色使用固件的倾听和说话帧。更新角色时在官网根目录运行 `python3 scripts/export-saycraft.py /path/to/ThinkReady`，需要 C 编译器和 Pillow。运行 `node --test tests/saycraft.mjs tests/platform-account.mjs` 验证登录回跳和绑定请求。

@@ -24,9 +24,9 @@
 <dialog aria-labelledby="heading">
   <form>
     <div class="flex"><h3 id="heading" data-zh="绑定设备">Pair your device</h3><button type="button" id="close" aria-label="Close">×</button></div>
-    <p data-zh="输入徽章屏幕上显示的 6 位配对码。">Enter the 6-digit code shown on your badge.</p>
+    <p id="code-help" data-zh="输入徽章屏幕上显示的 6 位配对码。">Enter the 6-digit code shown on your badge.</p>
     <div class="digits">
-      <input aria-label="Pairing code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus required pattern="[0-9]{6}">
+      <input aria-label="Pairing code" aria-describedby="code-help" inputmode="numeric" enterkeyhint="done" autocomplete="one-time-code" maxlength="6" autofocus required pattern="[0-9]{6}">
       <span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
     <button class="primary" disabled data-zh="确认绑定">Pair device</button>
