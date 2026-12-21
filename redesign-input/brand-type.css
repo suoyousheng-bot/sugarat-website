@@ -21,3 +21,9 @@
   --sa-serif: Georgia, "Times New Roman", serif;
   --sa-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
+
+@font-face {
+  font-family: "SayCraft Pixel";
+  src: url("/assets/saycraft/dock.woff2") format("woff2");
+  font-display: swap;
+}

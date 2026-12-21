@@ -10,20 +10,27 @@ header button,#save{font-size:14px;border:1px solid #d8cec8;border-radius:24px;p
 h1,h2,h3,p{margin:0}
 h1,h2,h3{font-family:"Sugar Rounded Display",sans-serif;font-weight:500}
 h1{font-size:32px;letter-spacing:-.7px;margin:28px 0 19px}
-h2{font-size:36px;letter-spacing:-1px;margin:14px 0 6px}
+h2{font:40px/1.2 "SayCraft Pixel",sans-serif;margin:12px 0 6px;text-shadow:0 4px #37456c}
 h3{font-size:22px}
-article{background:#10152b;color:#e6faff;position:relative;padding:28px 22px 22px;border-radius:24px}
-.companion{position:absolute;right:17px;top:21px;width:154px;height:124px;image-rendering:pixelated;
+article,#add{--step:4px;--edge:calc(100% - var(--step));--inset:calc(2 * var(--step));--far:calc(100% - var(--inset));
+  clip-path:polygon(0 var(--inset),var(--step) var(--inset),var(--step) var(--step),var(--inset) var(--step),var(--inset) 0,var(--far) 0,var(--far) var(--step),var(--edge) var(--step),var(--edge) var(--inset),100% var(--inset),100% var(--far),var(--edge) var(--far),var(--edge) var(--edge),var(--far) var(--edge),var(--far) 100%,var(--inset) 100%,var(--inset) var(--edge),var(--step) var(--edge),var(--step) var(--far),0 var(--far))}
+article{background:#10152b;color:#e6faff;position:relative;padding:26px 16px 18px;box-shadow:inset 0 4px #465073,inset 0 -4px #273153}
+.companion{position:absolute;right:10px;top:21px;width:154px;height:124px;image-rendering:pixelated;
   background:url(companion.png) 0 0/7392px 248px no-repeat;animation:badge 4.8s steps(48) infinite}
 @keyframes badge{to{background-position-x:-7392px}}
 @media(prefers-reduced-motion:reduce){.companion{animation:none}}
 .done .companion{background-position-y:-124px}
-small{letter-spacing:2px;font:bold 11px monospace;color:#75f0d5}
+small{letter-spacing:2px;font:20px/1 "SayCraft Pixel",monospace;color:#75f0d5}
 small:before{content:'';display:inline-block;height:6px;width:6px;margin:0 25px 1px 0;background:#75f0d5;box-shadow:9px 0 #465073,18px 0 #465073}
 .done small:before{box-shadow:9px 0 #75f0d5,18px 0 #75f0d5}
-article p{font-size:14px;font-weight:650;color:#b0bddb;max-width:calc(100% - 150px);overflow-wrap:anywhere}
+article p{font:20px/24px "SayCraft Pixel",sans-serif;color:#c0ceea;max-width:calc(100% - 148px);overflow-wrap:anywhere}
 .primary{display:block;width:100%;min-height:52px;border-radius:14px;background:#75f0d5;color:#03132b;font-size:17px;margin-top:43px;box-shadow:0 4px #368f8b}
-.done .primary{background:#303757;color:#e6faff;box-shadow:0 4px #1d2542}
+#add{font:20px/24px "SayCraft Pixel",sans-serif;border-radius:0;margin-top:32px;min-height:56px;padding:10px 6px 14px;box-shadow:inset 0 4px #adffeb,inset 0 -4px #368f8b}
+.done #add{background:#303757;color:#e6faff;box-shadow:inset 0 4px #465073,inset 0 -4px #1d2542}
+#add:focus-visible{outline:3px solid #ffca62;outline-offset:-6px}
+#add:active{transform:translateY(2px)}
+:host([lang=zh]) article p{font-size:15px}
+:host([lang=zh]) #add{font-size:18px}
 #settings .flex{margin:20px 0 10px;min-height:44px}
 section{background:white;border:1px solid #ece4df;border-radius:21px;padding:0 16px}
 #devices{margin-top:14px}
@@ -44,9 +51,12 @@ input{position:absolute;inset:0;width:100%;opacity:0}
 button:disabled{opacity:.5;cursor:wait}
 aside{background:#e3f2e8;color:#205a42;border-radius:16px;padding:15px;margin-bottom:16px;font-size:14px;overflow-wrap:anywhere}
 aside.error{color:#84324d;background:#ffe4e7}
+@media(max-width:379px){
+ h2{font-size:30px}
+}
 @media(max-width:369px){
- main{padding:0 14px}article{padding:26px 12px 18px}h2{font-size:26px}article p{font-size:12px}
- .companion{right:4px;top:17px}article .primary{margin-top:51px}label{font-size:14px}section{padding:0 12px}
+ main{padding:0 14px}article{padding:26px 12px 18px}article p{max-width:calc(100% - 142px)}
+ .companion{right:4px;top:17px}#add{margin-top:38px}label{font-size:14px}section{padding:0 12px}
 }
 
 .device{padding:11px 0;gap:12px}

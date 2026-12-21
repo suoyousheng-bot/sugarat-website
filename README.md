@@ -8,6 +8,8 @@
 
 设备列表中的“解除绑定”经确认后从账号注销所选徽章，保留智能体。徽章联网后重新认证，收到密钥撤销响应时重新申请配对码。
 
+配对卡片的英文和数字使用启动器点阵字形，中文使用系统字体。安装 fonttools 和 brotli 后，在官网根目录运行 `python3 scripts/export-saycraft-font.py /path/to/ThinkReady` 更新字体。
+
 网页角色使用固件的倾听和说话帧。更新角色时在官网根目录运行 `python3 scripts/export-saycraft.py /path/to/ThinkReady`，需要 C 编译器和 Pillow。运行 `node --test tests/saycraft.mjs tests/platform-account.mjs` 验证登录回跳和绑定请求。
 
 ## 历史更新
