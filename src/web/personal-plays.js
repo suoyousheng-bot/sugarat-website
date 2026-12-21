@@ -3,7 +3,7 @@ import { takeUploadedPlay } from './personal-publication-result.js';
 import { accountState, refreshAccount, onAccount, redirectToSignIn } from './platform-account.js';
 import { productPage, readBot, writeBot, checkedStorage } from './platform-client.js';
 import { esc, safeUrl } from './community-client.js';
-import { modal } from './community-ui.js';
+import { createPlay, modal } from './community-ui.js';
 import { openEditor } from './platform-editor.js';
 
 export const personalFilters = [['all', 'All'], ['draft', 'Drafts'], ['private', 'Private'], ['review', 'In review'], ['published', 'Published'], ['changes', 'Needs changes']];
@@ -18,7 +18,7 @@ const labels = { ...Object.fromEntries(personalFilters), draft: 'Draft' };
 const autoKey = 'sugarat.my-plays.authorization';
 const uploadIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>';
 export function personalMarkup() {
-  return `<article class="personal-plays" data-personal-plays><nav class="personal-nav" aria-label="Play navigation"><a href="#/play">Explore Plays</a><a href="#/play/mine" aria-current="page">My Plays</a></nav><section class="personal-heading"><div><p class="personal-eyebrow">YOUR IDEAS, YOUR PLAYS</p><h1>My Plays.</h1><p>Your creations, firmware versions, and releases — all in one place.</p></div><button type="button" class="personal-primary" data-personal-upload>＋ Upload Firmware</button></section><div class="personal-upload-notice" role="status" hidden><span data-upload-notice></span><button type="button" data-dismiss-upload-notice aria-label="Dismiss upload confirmation">×</button></div><section class="personal-library" aria-label="Your plays"><div class="personal-toolbar"><div class="personal-filters" role="group" aria-label="Publication status"></div><label class="personal-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search my plays…" aria-label="Search my plays"></label><button type="button" class="personal-refresh" data-personal-refresh aria-label="Refresh my plays">↻</button></div><p class="personal-message" role="status" aria-live="polite"></p><div class="personal-grid" aria-busy="true"></div></section></article>`;
+  return `<article class="personal-plays" data-personal-plays><nav class="personal-nav" aria-label="Play navigation"><a href="#/play">Explore Plays</a><a href="#/play/mine" aria-current="page">My Plays</a></nav><section class="personal-heading"><div><p class="personal-eyebrow">YOUR IDEAS, YOUR PLAYS</p><h1>My Plays.</h1><p>Your creations, firmware versions, and releases — all in one place.</p></div><div class="personal-heading-actions"><button type="button" class="personal-secondary" data-personal-create aria-haspopup="dialog">Make Your Own Play</button><button type="button" class="personal-primary" data-personal-upload>＋ Upload Firmware</button></div></section><div class="personal-upload-notice" role="status" hidden><span data-upload-notice></span><button type="button" data-dismiss-upload-notice aria-label="Dismiss upload confirmation">×</button></div><section class="personal-library" aria-label="Your plays"><div class="personal-toolbar"><div class="personal-filters" role="group" aria-label="Publication status"></div><label class="personal-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search my plays…" aria-label="Search my plays"></label><button type="button" class="personal-refresh" data-personal-refresh aria-label="Refresh my plays">↻</button></div><p class="personal-message" role="status" aria-live="polite"></p><div class="personal-grid" aria-busy="true"></div></section></article>`;
 }
 /** Read every manageable version without applying public-discovery filters. */
 export async function personalVersions(id, signal) {
@@ -59,7 +59,7 @@ export function mountPersonalPlays(root) {
   const lifetime = new AbortController(), filters = root.querySelector('.personal-filters'), grid = root.querySelector('.personal-grid');
   const message = root.querySelector('.personal-message'), search = root.querySelector('input'), upload = root.querySelector('[data-personal-upload]');
   const notice = root.querySelector('.personal-upload-notice');
-  let rows = [], filter = 'all', identity, request, detail, confirmation, authorizing = false, ready = false;
+  let rows = [], filter = 'all', identity, request, detail, confirmation, development, authorizing = false, ready = false;
   const active = () => root.isConnected && !lifetime.signal.aborted;
   function counts(loaded) {
     filters.innerHTML = personalFilters.map(([key, label]) => `<button type="button" data-personal-filter="${key}" aria-pressed="${filter === key}">${label}<span>${loaded ? rows.filter(row => key === 'all' || row.status === key).length : '–'}</span></button>`).join('');
@@ -182,6 +182,7 @@ export function mountPersonalPlays(root) {
   root.addEventListener('click', event => {
     const button = event.target.closest('button'); if (!button) return;
     if (button.hasAttribute('data-dismiss-upload-notice')) { notice.hidden = true; return; }
+    if (button.hasAttribute('data-personal-create')) { development = createPlay({ developmentOnly: true }); return; }
     if (button.hasAttribute('data-personal-signin')) return void authorize();
     if (button.hasAttribute('data-personal-upload')) { if (!identity) return void authorize(true); return void openEditor(); }
     if (button.hasAttribute('data-personal-refresh')) { void refreshAccount().then(state => { sync(state); if (state.account) void load(); }).catch(error => { if (active()) message.textContent = error.message; }); return; }
@@ -207,5 +208,5 @@ export function mountPersonalPlays(root) {
       if (!attempted) void authorize(uploadRequested);
     } else if (uploadRequested) { history.replaceState(history.state, '', '#/play/mine'); void openEditor(); }
   }).catch(error => { if (active()) { signedOut(); message.textContent = error.message; } });
-  return () => { lifetime.abort(); request?.abort(); unsubscribe(); detail?.close(); confirmation?.close(); rows = []; };
+  return () => { lifetime.abort(); request?.abort(); unsubscribe(); detail?.close(); confirmation?.close(); development?.close(); rows = []; };
 }

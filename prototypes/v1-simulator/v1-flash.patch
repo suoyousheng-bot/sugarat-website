@@ -1,0 +1,89 @@
+--- a/esp-periph/src/spi_mem.rs
++++ b/esp-periph/src/spi_mem.rs
+@@ -264,17 +264,14 @@
+                 return;
+             }
+             if self.log { eprintln!("[spi1] usr cmd {:#04x} addr {:#x}{} miso {} mosi {}", c, addr, if has_addr { "" } else { " (no addr)" }, if has_miso { miso_bytes } else { 0 }, if has_mosi { mosi_bytes } else { 0 }); }
+-            // A 24-bit erase takes its address from the first 24 bits on the wire: the address
+-            // phase, then MOSI bytes. ESP-IDF v5.5.5 on the S3 sends an erase through
+-            // `spi_flash_hal_common_command` as 16 address bits plus the low byte as data
+-            // (components/hal/spi_flash_hal_common.inc:194-208, the PMS workaround); v5.5.4 has
+-            // no such split. Its quad erases below 16 MB use the dedicated FLASH_SE / FLASH_BE
+-            // bits instead (components/hal/spi_flash_hal_iram.c:42-47), which carry the whole address.
+-            let erase_addr = if has_mosi && addr_bits < 24 {
+-                self.w_bytes(((24 - addr_bits) / 8) as usize).iter().fold(addr, |a, &b| (a << 8) | u32::from(b))
++            // The IDF S3 PMS workaround can send the last erase address byte as MOSI:
++            // 16 address bits for an ordinary erase, or 24 for a four-byte erase.
++            let erase_bits = if matches!(c, 0x21 | 0xdc) { 32 } else { 24 };
++            let erase_addr = if has_mosi && addr_bits == erase_bits - 8 {
++                (addr << 8) | (self.w[0] & 0xff)
+             } else { addr };
+             match c {
+-                0x03 | 0x0b | 0x3b | 0x6b | 0xbb | 0xeb => { let d = rd(addr, miso_bytes); self.set_w_bytes(&d); }
++                0x03 | 0x0b | 0x3b | 0x6b | 0xbb | 0xeb | 0x13 | 0x0c | 0x3c | 0x6c | 0xbc | 0xec => { let d = rd(addr, miso_bytes); self.set_w_bytes(&d); }
+                 0x9f => { let j = self.jedec; self.set_w_bytes(&j); }
+                 0x05 => { let s = self.status; self.set_w_bytes(&[s as u8]); }
+                 0x35 => { let s = self.status; self.set_w_bytes(&[(s >> 8) as u8]); }
+@@ -282,10 +279,10 @@
+                 0x04 => self.status &= !0x02,                      // WRDI
+                 0x01 | 0x31 | 0x11 => self.status &= !0x02,        // WRSR*: latch consumed (keep QE set)
+                 0x15 => self.set_w_bytes(&[0x00]),
+-                0x02 | 0x32 | 0x38 => { let d = self.w_bytes(mosi_bytes); for (i, b) in d.iter().enumerate() { let x = addr as usize + i; if x < fsize { flash[x] &= *b; } } self.dirty.push((DirtyMem::Flash, addr as usize, d.len())); self.status &= !0x02; }
+-                0x20 => { let a = (erase_addr as usize) & !0xfff; for b in flash.iter_mut().take((a + 0x1000).min(fsize)).skip(a) { *b = 0xff; } self.dirty.push((DirtyMem::Flash, a, 0x1000)); self.status &= !0x02; }
++                0x02 | 0x32 | 0x38 | 0x12 => { let d = self.w_bytes(mosi_bytes); for (i, b) in d.iter().enumerate() { let x = addr as usize + i; if x < fsize { flash[x] &= *b; } } self.dirty.push((DirtyMem::Flash, addr as usize, d.len())); self.status &= !0x02; }
++                0x20 | 0x21 => { let a = (erase_addr as usize) & !0xfff; for b in flash.iter_mut().take((a + 0x1000).min(fsize)).skip(a) { *b = 0xff; } self.dirty.push((DirtyMem::Flash, a, 0x1000)); self.status &= !0x02; }
+                 0x52 => { let a = (erase_addr as usize) & !0x7fff; for b in flash.iter_mut().take((a + 0x8000).min(fsize)).skip(a) { *b = 0xff; } self.dirty.push((DirtyMem::Flash, a, 0x8000)); self.status &= !0x02; }
+-                0xd8 => { let a = (erase_addr as usize) & !0xffff; for b in flash.iter_mut().take((a + 0x10000).min(fsize)).skip(a) { *b = 0xff; } self.dirty.push((DirtyMem::Flash, a, 0x10000)); self.status &= !0x02; }
++                0xd8 | 0xdc => { let a = (erase_addr as usize) & !0xffff; for b in flash.iter_mut().take((a + 0x10000).min(fsize)).skip(a) { *b = 0xff; } self.dirty.push((DirtyMem::Flash, a, 0x10000)); self.status &= !0x02; }
+                 0xc7 | 0x60 => { for b in flash.iter_mut() { *b = 0xff; } self.dirty.push((DirtyMem::Flash, 0, fsize)); self.status &= !0x02; }
+                 _ => { if has_miso { self.set_w_bytes(&vec![0u8; miso_bytes]); } }
+             }
+@@ -583,6 +580,34 @@
+         s.w_bytes(miso)
+     }
+ 
++    #[test]
++    fn quad_flash_accesses_appdata_above_16_mib() {
++        let mut spi = SpiMem::new(true);
++        let mut flash = vec![0xff; 32 << 20];
++        let address = 0x1ff_0000;
++        let alias = (address & 0xff_ffff) as usize;
++        flash[alias] = 0x5a;
++
++        for (erase, size) in [(0x21, 0x1000), (0xdc, 0x10000)] {
++            for split in [false, true] {
++                let end = address as usize + size;
++                flash[end - 1] = 0;
++                flash_cmd(&mut spi, &mut flash, 0x06, false, None, &[], 0);
++                flash_cmd(&mut spi, &mut flash, 0x12, false, Some((address, 32)), &[0x12, 0x34], 0);
++
++                for read in [0x13, 0x0c, 0x3c, 0x6c, 0xbc, 0xec] {
++                    assert_eq!(flash_cmd(&mut spi, &mut flash, read, false, Some((address, 32)), &[], 2), [0x12, 0x34]);
++                }
++
++                flash_cmd(&mut spi, &mut flash, 0x06, false, None, &[], 0);
++                let (phase, data): (_, &[u8]) = if split { ((address >> 8, 24), &[0]) } else { ((address, 32), &[]) };
++                flash_cmd(&mut spi, &mut flash, erase, false, Some(phase), data, 0);
++                assert!(flash[address as usize..end].iter().all(|&byte| byte == 0xff));
++                assert_eq!(flash[alias], 0x5a);
++            }
++        }
++    }
++
+     fn octal_chip(bytes: usize) -> (SpiMem, Vec<u8>) {
+         let mut s = SpiMem::new(true);
+         s.octal_flash = true;
+--- a/wasm/src/lib.rs
++++ b/wasm/src/lib.rs
+@@ -222,6 +222,11 @@
+         m.bus.board = b;
+         m.bus.attach_board_devices();
+         m.bus.set_flash_size(flash_bytes);
++        if board == "sugarat-v1" && flash_bytes == 32 << 20 {
++            // The W25Q256 driver supports four-byte addresses for appdata.
++            m.bus.periph.spi0.jedec = [0xef, 0x40, 0x19];
++            m.bus.periph.spi1.jedec = [0xef, 0x40, 0x19];
++        }
+         let _ = m.bus.set_psram_size(psram_bytes);
+         m.bus.periph.lcd_cam.frame_cycles = esp32s3::periph::CPU_HZ / 10;
+         prepare(&mut m);

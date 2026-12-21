@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { crc32 } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { Buffer } from 'buffer';
 import { validateApplication, applicationIdentity, expectedApplicationVersion, sha, md5hex, same } from '../src/web/firmware-validation.js';
 import { initialFlashTable, allocateLauncherSlot, buildJournal, journalGeneration, readFlashTable } from '../src/web/launcher-platform.js';
 import { prepareInstall, platformFiles, multiHashes, updatesItself } from '../src/web/install-plan.js';
-import { encodeSlotCoverPixels, slotCoverBytes } from '../src/web/slot-cover.js';
+import { encodeSlotCoverPixels, encodeSlotPlayRecord, loadSlotCover, slotCoverBytes } from '../src/web/slot-cover.js';
 import { executeInstallPlan } from '../src/web/install-execution.js';
-import { validateDetail, endpoint, list, api, card as renderCard, coverUrl, getPackage, firmwareDownloadUrl, projectProduct, detail as loadDetail, latestLauncher } from '../src/web/community-client.js';
+import { validateDetail, endpoint, list, api, card as renderCard, coverUrl, getPackage, firmwareDownloadUrl, projectProduct, approvedCompanionUrl, detail as loadDetail, latestLauncher } from '../src/web/community-client.js';
 import { playAbout, playSourcePath } from '../src/web/community-presentation.js';
 
 const envelope = data => Response.json({ code: 0, data });
@@ -100,12 +101,95 @@ test('the launcher listing installs the launcher itself, only in multi mode', as
   assert.equal(fresh.launcher, 'install_required'); assert.equal(fresh.images.some(x => x.name === 'application.bin'), false);
   await assert.rejects(() => prepareInstall({ ...fields, mode: 'single', asset: assets, read: launcherDevice('1.1.2') }), /multiple-application/);
 });
+test('quick flash writes only the factory application and rejects a blank badge', async () => {
+  const launcher = newestLauncher(), { detail } = fixture();
+  const fields = { bytes: launcher.bytes, identity: launcher.identity, mode: 'launcher-only',
+    detail: { ...detail, raw: { product_key: 'sugarat_launcher' } } };
+  const table = allocateLauncherSlot(initialFlashTable(true), 0x180000).table;
+  const plan = await prepareInstall({ ...fields, read: launcherDevice('1.1.0', table) });
+  assert.deepEqual(plan.images, [{ name: 'launcher.bin', offset: 0x10000, data: launcher.bytes }]);
+  assert.deepEqual(plan.startup, { project: 'SDGOODS_LAUNCHER', version: '1.1.2' });
+  await assert.rejects(() => prepareInstall({ ...fields, read: async (_at, count) => Buffer.alloc(count, 0xff) }), /Quick flash requires an existing Sugarat launcher/);
+});
 test('slot covers use the launcher SDGCOVER record', () => {
   const rgba = new Uint8Array(132 * 132 * 4).fill(255), cover = encodeSlotCoverPixels(rgba, 'TEST_PLAY');
   assert.equal(cover.length, slotCoverBytes); assert.equal(cover.subarray(0, 8).toString(), 'SDGCOVER');
   assert.deepEqual([cover[8], cover[9], cover.readUInt16LE(10), cover.readUInt32LE(16)], [1, 1, 132, 132 * 132 * 3]);
   assert.equal(cover.subarray(24, 33).toString(), 'TEST_PLAY'); assert.equal(cover.readUInt16BE(64), 0xffff);
   assert.throws(() => encodeSlotCoverPixels(rgba, 'X'.repeat(40)), /too long/);
+});
+
+test('launcher 1.x slot records carry the catalog identity, JPEG and CRC', () => {
+  const jpeg = Buffer.from('ffd8ffd9', 'hex');
+  const title = '中'.repeat(22), category = { name: '音'.repeat(8) };
+  const record = encodeSlotPlayRecord(jpeg, 'TEST_PLAY', { id: 63, title, category });
+  const metaEnd = 24 + record.readUInt32LE(8), coverEnd = metaEnd + record.readUInt32LE(12);
+  assert.equal(record.length, slotCoverBytes);
+  assert.equal(record.subarray(0, 8).toString(), 'SGAPP001');
+  assert.deepEqual(JSON.parse(record.subarray(24, metaEnd)), {
+    project: 'TEST_PLAY', playId: 63, title: '中'.repeat(21), category: '音'.repeat(7),
+  });
+  assert.deepEqual(record.subarray(metaEnd, coverEnd), jpeg);
+  assert.equal(record.readUInt32LE(16), crc32(record.subarray(24, coverEnd)));
+  assert.ok(record.subarray(coverEnd).every(byte => byte === 0xff));
+});
+
+test('multi-app installs use the launcher version that will boot', async () => {
+  const fields = reviewedFixture();
+  const versions = [];
+  const slotCover = async version => {
+    versions.push(version);
+    return loadSlotCover('', fields.identity.project, { play: fields.detail, launcherVersion: version, signal: new AbortController().signal });
+  };
+  for (const [read, format] of [
+    [launcherDevice('1.1.19'), 'SGAPP001'],
+    [launcherDevice('2.0.0'), 'ffffffffffffffff'],
+    [launcherDevice('1.0.9'), 'SGAPP001'],
+    [async (_at, count) => Buffer.alloc(count, 0xff), 'SGAPP001'],
+  ]) {
+    const plan = await multi({ ...fields, read, slotCover });
+    const header = plan.images.find(file => file.name === 'application-cover.bin').data.subarray(0, 8);
+    assert.equal(header.toString(format.startsWith('SG') ? 'ascii' : 'hex'), format);
+  }
+  assert.deepEqual(versions, ['1.1.19', '2.0.0', '1.1.2', '1.1.2']);
+});
+
+test('a failed cover request leaves a multi-app installation ready with the default cover', async t => {
+  const { bytes, detail, identity } = reviewedFixture();
+  const url = 'https://example.test/cover.jpg';
+  const error = new TypeError('Failed to fetch');
+  const fetchCover = t.mock.method(globalThis, 'fetch', async () => { throw error; });
+  const failures = [], controller = new AbortController();
+  const options = { play: detail, signal: controller.signal, onUnavailable: failure => failures.push(failure) };
+  const plan = await multi({ bytes, detail, identity, read: launcherDevice('1.1.2'),
+    slotCover: launcherVersion => loadSlotCover(url, identity.project, { ...options, launcherVersion }) });
+  assert.deepEqual(plan.images.find(file => file.name === 'application.bin').data, bytes);
+  assert.deepEqual(plan.images.find(file => file.name === 'application-cover.bin').data, encodeSlotPlayRecord(Buffer.alloc(0), identity.project, detail));
+  assert.deepEqual(failures, [error]);
+  assert.equal(fetchCover.mock.calls[0].arguments[1].cache, 'no-store');
+
+  const cancelled = new DOMException('Installation cancelled', 'AbortError');
+  fetchCover.mock.mockImplementationOnce(async () => { controller.abort(cancelled); throw cancelled; });
+  await assert.rejects(() => loadSlotCover(url, identity.project, options), cancelled);
+  assert.deepEqual(failures, [error]);
+});
+
+test('a blocked public cover request retries through the same-origin endpoint', async t => {
+  const url = 'https://draft-user.s3.us-east-2.amazonaws.com/bot/products/covers/fixture.jpg';
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (address, options) => {
+    requests.push([address, options.mode, options.credentials]);
+    if (address === url) throw new TypeError('Failed to fetch');
+    return new Response(null, { status: 502 });
+  });
+  const failures = [];
+  const record = await loadSlotCover(url, 'TEST_PLAY', { launcherVersion: '1.1.19', play: fixture().detail,
+    signal: new AbortController().signal, onUnavailable: e => failures.push(e.message) });
+  assert.equal(record.subarray(0, 8).toString(), 'SGAPP001');
+  assert.equal(record.readUInt32LE(12), 0);
+  assert.deepEqual(requests, [[url, 'cors', 'omit'],
+    ['/api/sugarat-community-cover?' + new URLSearchParams({ url }), 'same-origin', 'omit']]);
+  assert.deepEqual(failures, ['HTTP 502']);
 });
 
 test('serial execution refuses changed devices/layouts and never commits a table after a bad app write', async () => {
@@ -154,6 +238,31 @@ test('published official products expose only safe HTTPS game links', () => {
   assert.equal(card(url, true, '').webGameUrl, null);
   for (const invalid of ['http://sugarat-open-water.vercel.app/', 'javascript:alert(1)', 'https://user:secret@example.test/', 'invalid']) {
     assert.equal(card(invalid).webGameUrl, null);
+  }
+});
+
+test('Particle Christmas exposes its approved game link as a community play', () => {
+  const game = { url: 'https://instant-pulsar-muqal95.tmp.now/', controller: 'sugarat_particle_controller' };
+  const product = { ...rawProduct(), id: 83, product_key: 'play-3294e952a0f3', is_official: false };
+  const card = (record, web_game = game) => projectProduct({ ...record, extra_info: { play: { web_game } } });
+  assert.equal(card(product).webGameUrl, game.url);
+  assert.match(card(product).author.nickname, /^Creator /u);
+  assert.equal(card({ ...product, id: 84 }).webGameUrl, null);
+  assert.equal(card({ ...product, product_key: 'other-play' }).webGameUrl, null);
+  assert.equal(card(product, { ...game, url: 'https://unapproved.example/' }).webGameUrl, null);
+  assert.equal(card(product, { ...game, controller: 'other_controller' }).webGameUrl, null);
+});
+
+test('only approved public firmware exposes its submitted companion website', () => {
+  const url = 'https://games.example/christmas';
+  const row = { is_public: true, is_published: true, review_status: 'approved', extra_info: { companion_url: url } };
+  assert.equal(approvedCompanionUrl(row), url);
+  for (const changed of [{ is_public: false }, { is_published: false }, { review_status: 'pending' }, { review_status: 'rejected' },
+    { extra_info: { companion_url: 'http://games.example/' } },
+    { extra_info: { companion_url: 'https://account:secret@games.example/' } },
+    { extra_info: { companion_url: 'https:games.example' } },
+    { extra_info: { companion_url: 'javascript:alert(1)' } }]) {
+    assert.equal(approvedCompanionUrl({ ...row, ...changed }), null);
   }
 });
 

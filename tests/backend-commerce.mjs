@@ -286,6 +286,33 @@ test('Corsage quotes and product support are forwarded with separate subjects an
   assert.match(state.sent[1].subject, /^\[SUPPORT\]/);
 });
 
+test('Custom Studio forwards a server-priced V3 estimate and deduplicates retries', async t => {
+  const state = setup(); useFetch(t, state);
+  const route = '/api/intake/contact';
+  const request = { submissionId: 'custom-studio-quote-123', topic: 'corporate-quote', email: 'customer@example.test',
+    phone: '+1 555 0100', quantities: [1, 0, 99, 0, 0, 0], engraved: true, message: 'Untrusted total: $1' };
+  assert.equal((await state.request(route, request)).status, 503);
+  state.env.TAWK_TICKET_EMAIL = 'tickets@test.p.tawk.email';
+  for (const quantities of [[1, 0, 98, 0, 0, 0], [1, 0, 100000, 0, 0, 0], [100, -1, 1, 0, 0, 0], ['100', 0, 0, 0, 0, 0], [100]]) {
+    assert.equal((await state.request(route, { ...request, quantities })).status, 400);
+  }
+  assert.equal((await state.request(route, { ...request, email: '' })).status, 400);
+  assert.equal((await state.request(route, request)).status, 200);
+  assert.equal((await state.request(route, request)).status, 200);
+  assert.equal(state.sent.length, 1);
+  assert.equal(state.sent[0].subject, '[QUOTE] Custom Studio');
+  assert.equal(state.sent[0].reply_to, request.email);
+  assert.match(state.sent[0].text, /Mist Cocoa: 99/);
+  assert.match(state.sent[0].text, /Logo engraving: \$500/);
+  assert.match(state.sent[0].text, /Estimated total: \$12,400 USD/);
+  assert.doesNotMatch(state.sent[0].text, /Untrusted/);
+  for (const [count, total] of [[1, '129'], [99, '12,771'], [299, '35,581'], [300, '32,700']]) {
+    const data = { ...request, submissionId: 'custom-studio-tier-' + count, quantities: [count, 0, 0, 0, 0, 0], engraved: false };
+    assert.equal((await state.request(route, data)).status, 200);
+    assert.ok(state.sent.at(-1).text.includes('Estimated total: $' + total + ' USD'));
+  }
+});
+
 test('Only the three partnership proposals are forwarded with their specific ticket subjects', async t => {
   const state = setup(); useFetch(t, state);
   const route = '/api/intake/contact';

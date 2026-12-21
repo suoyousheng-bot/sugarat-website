@@ -5,7 +5,7 @@
   const playground = 'playground/community.html';
   const projects = 'playground/projects.html';
   const installer = 'https://sugarat.ai/playground/getting-started.html';
-  const hardwareKit = 'https://github.com/suoyousheng-bot/sugarat-hardware-kit';
+  const hardwareKit = 'https://github.com/deotamade/sugarat-hardware-kit';
   const starter = assets + 'stitch-clock.html';
   const listeners = new WeakMap();
   const pageLinks = [

@@ -1,0 +1,34 @@
+<main>
+  <header><a href="/"><img src="/assets/sugarat-wordmark.svg" width="104" alt="Sugarat"></a><button id="lang">中文</button></header>
+  <h1 data-zh="我的设备">My devices</h1>
+  <aside id="notice" role="status" hidden></aside>
+  <article>
+    <div class="companion" aria-hidden="true"></div>
+    <small>GLOBAL</small>
+    <h2>SayCraft</h2>
+    <p id="state" aria-live="polite">Connecting…</p>
+    <button class="primary" id="add" disabled>+ Add device</button>
+  </article>
+  <section id="devices" hidden></section>
+  <div id="settings" hidden>
+    <div class="flex"><h3 data-zh="对话设置">Chat settings</h3><button id="save" data-zh="保存" hidden>Save</button></div>
+    <section>
+      <label><span data-zh="模型提供商">Provider</span><select id="provider"></select></label>
+      <label><span data-zh="语言模型">Model</span><select id="model"></select></label>
+      <label><span data-zh="实时音色">Voice</span><select id="voice"></select></label>
+      <label><span data-zh="语音语言">Language</span><select id="language"></select></label>
+    </section>
+  </div>
+  <footer>sugarat.ai · Global</footer>
+</main>
+<dialog aria-labelledby="heading">
+  <form>
+    <div class="flex"><h3 id="heading" data-zh="绑定设备">Pair your device</h3><button type="button" id="close" aria-label="Close">×</button></div>
+    <p data-zh="输入徽章屏幕上显示的 6 位配对码。">Enter the 6-digit code shown on your badge.</p>
+    <div class="digits">
+      <input aria-label="Pairing code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus required pattern="[0-9]{6}">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <button class="primary" disabled data-zh="确认绑定">Pair device</button>
+  </form>
+</dialog>

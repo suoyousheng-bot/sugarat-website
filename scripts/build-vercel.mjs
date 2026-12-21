@@ -20,7 +20,15 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(base, output, { recursive: true });
 await cp(design, output, { recursive: true });
-await writeFile(join(output, 'index.html'), designHtml.replace('/heart-shop.js?v=34', '/heart-shop.js?v=35'));
+await writeFile(join(output, 'index.html'), designHtml
+  .replace(/\/heart-shop\.js\?v=3[45]/, '/heart-shop.js?v=36')
+  .replace('</head>', '<link rel="stylesheet" href="/custom-studio/quote.css"><script type="module" src="/custom-studio/quote.mjs"></script></head>')
+  .replace('</body>', `<button type="button" class="sa-support-chat" id="custom-order-launcher" aria-haspopup="dialog" aria-controls="custom-order-dialog">Custom Orders</button>
+<dialog id="custom-order-dialog" aria-labelledby="custom-order-title">
+  <div class="custom-order-header"><h2 id="custom-order-title">Custom Orders</h2><button type="button" data-custom-order-close aria-label="Close Custom Orders">×</button></div>
+  <div data-custom-order-floating></div>
+</dialog>
+</body>`));
 if (!process.env.SUGARAT_REDESIGN_ZIP) await buildRedesignIntegration(output);
 await rm(join(output, 'downloads/desktop.json'), { force: true });
 for (const path of ['sugar-offers.js', 'core-product.js', 'commerce.js', 'heart-shop.js', 'account.js', 'developers.css', 'support-chat.css', 'support-chat.js',
@@ -34,4 +42,5 @@ await optimizeAssets(output);
 // 可选：把公开图片换成 CDN 地址。SUGARAT_CDN_ASSETS=off 可整步跳过（回滚）。
 const cdnOff = ['off', '0', 'false', 'no'].includes(String(process.env.SUGARAT_CDN_ASSETS || '').toLowerCase());
 if (!cdnOff) await applyCdnAssets(project, output);
+await import('./build-simulator.mjs');
 console.log('Vercel ready: redesigned storefront in dist/vercel-public and api/index.mjs.');

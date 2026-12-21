@@ -1,22 +1,31 @@
-/** Field values and validation matching the Sugarat IDE personal-play editor. */
-export const creatorPlatforms = { youtube: ['youtube.com'], instagram: ['instagram.com'], tiktok: ['tiktok.com'], github: ['github.com'], facebook: ['facebook.com'], reddit: ['reddit.com'], x: ['x.com', 'twitter.com'], website: [] };
+export const creatorPlatforms = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', douyin: '抖音', github: 'GitHub', facebook: 'Facebook', reddit: 'Reddit', x: 'X / Twitter', website: 'Website' };
+
 export function checkedCreatorLinks(rows = []) {
   if (!Array.isArray(rows) || rows.length > 3) throw new Error('Add up to 3 creator links.');
-  const links = rows.map(row => ({ ...row, url: typeof row?.url === 'string' ? row.url.trim() : row?.url })).filter(row => row.platform || row.url).map(row => {
-    if (!Object.hasOwn(creatorPlatforms, row.platform) || typeof row.url !== 'string') throw new Error('Choose a platform and enter its URL.');
-    let value = row.url.trim();
-    if (row.platform === 'youtube') {
-      const handle = value.replace(/^@/u, '');
-      if ((value.startsWith('@') || !value.includes('.')) && /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.·-]*$/u.test(handle)) value = `https://youtube.com/@${encodeURIComponent(handle)}`;
-    }
-    if (value && !/^(?:[a-z][a-z\d+.-]*:|[/\\])/iu.test(value)) value = 'https://' + value;
-    let url; try { url = new URL(value); } catch { throw new Error('Enter a valid HTTPS creator URL.'); }
-    const hosts = creatorPlatforms[row.platform], host = url.hostname.replace(/^www\./u, '');
-    if (value.length > 500 || url.protocol !== 'https:' || url.username || url.password || url.port || !url.hostname.includes('.') || hosts.length && (!hosts.includes(host) || url.pathname === '/')) throw new Error('Use the selected platform’s HTTPS profile URL (up to 500 characters).');
-    return { platform: row.platform, url: value };
-  });
-  if (new Set(links.map(row => row.platform)).size !== links.length) throw new Error('Use each creator platform only once.');
+  const links = [];
+  for (const row of rows) {
+    const content = row?.url ?? '';
+    if (typeof content !== 'string') throw new Error('Enter creator links as text.');
+    const url = content.trim();
+    if (!url) continue;
+    if (url.length > 500) throw new Error('Enter up to 500 characters per creator link.');
+    const platform = typeof row.platform === 'string' && Object.hasOwn(creatorPlatforms, row.platform) ? row.platform : 'website';
+    links.push({ platform, url });
+  }
   return links;
+}
+
+/** A companion page must be a public HTTPS address without embedded credentials. */
+export function checkedCompanionUrl(value) {
+  if (value == null) return null;
+  const invalid = () => new Error('Enter a valid HTTPS companion website URL.');
+  if (typeof value !== 'string' || value.trim().length > 500) throw invalid();
+  const input = value.trim();
+  if (!/^https:\/\//i.test(input)) throw invalid();
+  let url;
+  try { url = new URL(input); } catch { throw invalid(); }
+  if (url.username || url.password || !url.hostname.includes('.') || url.href.length > 500) throw invalid();
+  return url.href;
 }
 
 /** A used integer version code stays reserved, including rejected and private releases. */

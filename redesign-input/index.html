@@ -65,6 +65,8 @@
   <link rel="stylesheet" href="/developers.css"><link rel="stylesheet" href="/redesign-preview.css">
   <script defer src="/heart-shop.js?v=34"></script>
   <script defer src="/heart-partners.js?v=33"></script>
+  <link rel="stylesheet" href="/creator-application.css?v=1">
+  <script defer src="/creator-application.js?v=1"></script>
   <link rel="stylesheet" href="/print-room-17.css?v=25">
   <link rel="stylesheet" href="/press-room-17.css?v=25">
   <link rel="stylesheet" href="/darkroom-17.css?v=25">
@@ -72,7 +74,7 @@
   <script defer src="/print-room-17.js?v=26"></script>
   <script defer src="/press-room-17.js?v=26"></script>
   <script defer src="/darkroom-17.js?v=26"></script>
-  <script defer src="/redesign-preview.js"></script><script defer src="/app.js?v=33"></script><link rel="stylesheet" href="/support-chat.css">
+  <script defer src="/redesign-preview.js"></script><script defer src="/app.js?v=34"></script><link rel="stylesheet" href="/support-chat.css">
 <script defer src="/support-chat.js?v=2"></script>
 <link rel="stylesheet" href="/sugar-home.css?v=32">
   <link rel="stylesheet" href="/sugar-letters.css?v=31">
@@ -80,6 +82,11 @@
   <link rel="stylesheet" href="/community-stock.css">
   <link rel="stylesheet" href="/storefront-controls.css?v=1">
   <script defer src="/sugar-letters.js?v=31"></script>
+  <style>
+    body:has(#main[data-page="pair"]) { background: #fcf9f4; padding: 0; }
+    body:has(#main[data-page="pair"]) > :not(#main,script,style,link) { display: none !important; }
+    #main[data-page="pair"] { margin: 0; padding: 0; width: 100%; min-height: 100dvh; }
+  </style>
 </head>
 <body>
 <a href="#main" class="skip">Skip to content</a>
@@ -138,7 +145,7 @@
 </dialog>
 <dialog id="menu-dialog" class="sa-dialog" aria-label="Explore Sugar At">
   <div class="sa-modal-title"><img width="108" src="/assets/sugarat-wordmark.svg" alt="sugarat"><button data-close-dialog aria-label="Close menu">×</button></div>
-  <nav class="sa-menu-grid"><div><h2>Wear</h2><a href="/digital-corsage/">Digital Corsage</a><a href="#/button">The Button</a><a href="#/shop">Shop</a><a href="#/collections">Collections</a><a href="#/lookbook">Lookbook</a><a href="#/saved">Saved pieces</a><a href="#/bag">Your bag</a></div><div><h2>Make</h2><a href="#/community">Community</a><a href="#/community/source">Open source</a><a href="/playground/community.html">Playground</a><a href="/playground/projects.html">Community projects</a><a href="/playground/my-plays.html">My plays</a><a href="#/studio">Screen Studio</a><a href="#/agent-link">Agent Link</a><a href="#/wish">Make a Wish</a></div><div><h2>Studio</h2><a href="#/about">About</a><a href="#/craft">Craft archive</a><a href="#/making">How we make</a><a href="#/tidb">Sugar At × TiDB</a><a href="#/contact">Contact</a><a href="#/account">Account &amp; orders</a></div></nav>
+  <nav class="sa-menu-grid"><div><h2>Wear</h2><a href="/digital-corsage/">Digital Corsage</a><a href="#/button">The Button</a><a href="#/shop">Shop</a><a href="#/collections">Collections</a><a href="#/lookbook">Lookbook</a><a href="#/saved">Saved pieces</a><a href="#/bag">Your bag</a></div><div><h2>Make</h2><a href="#/community">Community</a><a href="#/community/source">Open source</a><a href="/playground/community.html">Playground</a><a href="/playground/simulator/">Firmware simulator</a><a href="/playground/projects.html">Community projects</a><a href="/playground/my-plays.html">My plays</a><a href="#/studio">Screen Studio</a><a href="#/agent-link">Agent Link</a><a href="#/wish">Make a Wish</a></div><div><h2>Studio</h2><a href="#/about">About</a><a href="#/craft">Craft archive</a><a href="#/making">How we make</a><a href="#/tidb">Sugar At × TiDB</a><a href="#/contact">Contact</a><a href="#/account">Account &amp; orders</a></div></nav>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <a class="sa-support-chat" id="support-chat"

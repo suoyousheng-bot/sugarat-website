@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-21T05:50:33.288Z",
+  "manifest": "scripts/cdn-manifest.json",
+  "usable": 400,
+  "mismatched": [],
+  "literalRewrites": 330,
+  "absoluteRewrites": 28,
+  "rootPrefixRepairs": 2,
+  "dynamicWraps": 77,
+  "filesTouched": 73,
+  "htmlInjected": 45,
+  "deleted": 400,
+  "deletedBytes": 55182894,
+  "keptLocal": [],
+  "residual": {}
+}

@@ -1,0 +1,108 @@
+--- worker.js
++++ worker.js
+@@ -22,7 +22,36 @@
+ // The virtual BLE controller (`ble-virtual`): its [ble] lines go to the page as { ble }. `bleLink` is
+ // the peer's link as those lines told it (`connected …` up, `disconnected` down).
+ let bleVirtual = false, bleLink = false;
+-let nat, natSocket;
++let nat, natSocket, relayUrl, poweredDown = 0;
++
++function closeRelay() {
++  if (natSocket) {
++    natSocket.onclose = null;
++    natSocket.close();
++  }
++  natSocket = nat = undefined;
++}
++
++async function connectRelay(url) {
++  if (!url) return;
++  natSocket = await openNatSocket(url);
++  if (natSocket && wasm.esp32sim_nat_relay(emu, 7) === 0) {
++    nat = bridgeNat(natSocket, wasm, emu);
++    natSocket.onclose = () => {
++      nat = undefined;
++      postMessage({ relayState: 'unavailable' });
++    };
++    postMessage({ relayState: 'connected' });
++  } else {
++    closeRelay();
++    postMessage({ relayState: 'unavailable' });
++  }
++}
++
++function resetPacing() {
++  t0 = performance.now() - wasm.esp32sim_cycles(emu) / CPU_HZ * 1000;
++  lastStat = { wall: performance.now(), insns: wasm.esp32sim_insns(emu), cycles: wasm.esp32sim_cycles(emu) };
++}
+ const imports = { env: { ...blockJit.imports, host_log: (p, n) => postMessage({ log: dec.decode(mem().subarray(p, p + n)) }) } };
+ 
+ function drainBle() {
+@@ -72,6 +101,15 @@
+     if (inputTraceIds.length) postMessage({ touchTrace: { stage: 'run-exit', ids: inputTraceIds, atMs: traceNow(), cycles: cur } });
+     pacing.observe(cur - previous, performance.now() - before);
+     drain();
++    const powerEvent = wasm.esp32sim_v1_power_event?.(emu);
++    if (powerEvent) {
++      poweredDown = powerEvent;
++      running = false;
++      pendingFrame = null;
++      closeRelay();
++      postMessage({ powerState: powerEvent === 1 ? 'off' : 'sleep' });
++      return;
++    }
+     nat?.flush();
+     if (rc !== 0) { running = false; postMessage({ stopped: rc }); return; }
+     if (performance.now() - now >= turnMs) break;                       // let messages flow, come back
+@@ -142,8 +180,9 @@
+       // Keep credits for already posted frames until their ACKs arrive, but never send
+       // a retained frame from the emulator being replaced.
+       pendingFrame = null;
+-      natSocket?.close();
+-      natSocket = nat = undefined;
++      closeRelay();
++      relayUrl = undefined;
++      poweredDown = 0;
+       pacing = createPacing();
+       pendingInputTrace = [];
+       if (emu) { wasm.esp32sim_delete(emu); emu = 0; }
+@@ -193,21 +232,24 @@
+       if (smoothDisplay && (!wasm.esp32sim_set_smooth_display || wasm.esp32sim_set_smooth_display(emu, 1) !== 0)) throw new Error('smooth display publication is unsupported');
+       // A manifest's `imu_motion`: the board's scripted handling (its IMU and magnetometers), from the first instruction.
+       if (imuMotion && (!wasm.esp32sim_set_imu_motion || wasm.esp32sim_set_imu_motion(emu, imuMotion) !== 0)) throw new Error('scripted IMU motion is unsupported on this board');
+-      if (m.relayUrl) {
+-        natSocket = await openNatSocket(m.relayUrl);
+-        if (natSocket && wasm.esp32sim_nat_relay(emu, 7) === 0) {
+-          nat = bridgeNat(natSocket, wasm, emu);
+-          natSocket.onclose = () => {
+-            nat = undefined;
+-            postMessage({ relayState: 'unavailable' });
+-          };
+-          postMessage({ relayState: 'connected' });
+-        } else {
+-          natSocket?.close();
+-          postMessage({ relayState: 'unavailable' });
+-        }
+-      }
+-      const rc = wasm.esp32sim_boot(emu, m.appDirect ? 1 : 0); if (rc === 0) { running = true; t0 = performance.now(); lastStat = { wall: t0, insns: wasm.esp32sim_insns(emu), cycles: wasm.esp32sim_cycles(emu) }; loop(); } postMessage({ started: rc === 0 }); }
++      relayUrl = m.relayUrl;
++      await connectRelay(relayUrl);
++      const rc = wasm.esp32sim_boot(emu, m.appDirect ? 1 : 0);
++      if (rc === 0) { running = true; resetPacing(); loop(); }
++      postMessage({ started: rc === 0 });
++    }
++    else if (m.op === 'power-on') {
++      if (!poweredDown || !emu || !wasm.esp32sim_v1_power_on) return;
++      const fromSleep = poweredDown === 2;
++      poweredDown = 0;
++      await connectRelay(relayUrl);
++      wasm.esp32sim_v1_power_on(emu, Number(fromSleep));
++      pacing = createPacing();
++      resetPacing();
++      running = true;
++      postMessage({ started: true });
++      loop();
++    }
+     else if (m.op === 'net-create') {
+       setupError = null;
+       running = false;

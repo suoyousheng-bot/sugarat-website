@@ -4939,7 +4939,7 @@
     featured: false,
     coverUrl: radioBase + "cover.webp",
     license: "apache",
-    sourceUrl: "https://github.com/suoyousheng-bot/sugarat-hardware-kit",
+    sourceUrl: "https://github.com/deotamade/sugarat-hardware-kit",
     content: `## A real radio build for browser installation tests
 This is a local test listing, not a published community release. The BIN is the actual Sugarat Radio v0.1.0 application, with matching bootloader, partition table and OTA data. It includes 13 radio skins, Wi-Fi setup and internet radio playback.
 
@@ -4966,7 +4966,7 @@ Download the original [license](${radioBase}LICENSE), [notices](${radioBase}NOTI
   }
 
   // src/web/community-client.js
-  var repository = "https://github.com/suoyousheng-bot/sugarat-hardware-kit";
+  var repository = "https://github.com/deotamade/sugarat-hardware-kit";
   var kitEntry = `${repository}/blob/main/AGENTS.md`;
   var handoff = `Read ${kitEntry} and get the complete kit from the main branch: git clone --branch main --single-branch ${repository}.git. For an existing checkout, verify the repository and branch first, preserve uncommitted changes, and clone main into a new directory if the checkout differs. Follow its Skill to develop an application for my Sugarat ESP32-S3 round badge based on the requirements I describe next. Check my existing project and environment, preserve my code, obtain my authorization before resetting the device or overwriting firmware, and report compilation, flashing and physical verification separately.`;
   var esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);

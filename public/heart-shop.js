@@ -4,10 +4,6 @@
   const silver = asset('heart-shop/moon-silver.webp');
   const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const money = value => value == null ? '—' : usd.format(value);
-  const palette = [
-    {name:'Chalk', hex:'#ede9df'}, {name:'Cobalt', hex:'#294cce'},
-    {name:'Cherry', hex:'#a52248'}, {name:'Graphite', hex:'#42434b'}
-  ];
   const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const crumb = label => '<nav class="hs-crumb" aria-label="Breadcrumb"><a href="#/">Sugar At</a><span>/</span><a href="#/shop">Shop</a><span>/</span><span>'+label+'</span></nav>';
   const tag = txt => '<p class="hs-kicker">'+txt+'</p>';
@@ -148,7 +144,7 @@
           <a class="hs-text" href="${corsageStudio}">Design your corsage</a>
         </div>
       </section>
-      <aside class="hs-shop-foot" aria-label="Launch and team orders"><a href="#/waitlist">Join the Button launch list</a><a href="#/corporate">Order 100+ Buttons for a team</a></aside>
+      <aside class="hs-shop-foot" aria-label="Launch and team orders"><a href="#/waitlist">Join the Button launch list</a><a href="#/corporate">Configure a custom order</a></aside>
     </article>`;
   }
 
@@ -371,116 +367,9 @@
     paint();
   }
 
-  function colorOptions() {
-    return palette.map((c,i)=>'<label class="hs-swatch" style="--swatch:'+c.hex+'"><input type="radio" name="colour" value="'+i+'" '+(i===0?'checked':'')+' aria-label="'+c.name+'"><span></span></label>').join('');
-  }
-  function choice(value, text, name, checked=false) {
-    return '<label class="hs-choice"><input type="radio" name="'+name+'" value="'+value+'" '+(checked?'checked':'')+'><span>'+text+'</span></label>';
-  }
-  const receipt = '<p class="hs-response" role="status" aria-live="polite"></p>';
-  function contactFields(company) {
-    return (company?'<label class="hs-field"><span>Company or team</span><input name="company" autocomplete="organization" required maxlength="100"></label>':'')+
-      '<label class="hs-field"><span>Your name</span><input name="name" autocomplete="name" required maxlength="70"></label><label class="hs-field"><span>Email</span><input type="email" name="email" autocomplete="email" required maxlength="254"></label>';
-  }
-  function deviceMock() {
-    return '<div class="hs-mock-shell"><div class="hs-mock"><div class="hs-mock-face"><img data-show-logo src="/assets/sugarat-wordmark.png" alt="Sugar At wordmark"><span data-show-type></span></div></div></div>';
-  }
   function corporate() {
-    return `<article class="hs hs-corp">${crumb('Team editions')}<div class="hs-intro"><h1>Team <i>editions.</i></h1><p>Design a wearable edition for 100 or more people. Preview your colors and logo, then request a quote for your quantity, destination and delivery date.</p></div>
-      <form class="hs-layout" data-hs-corporate>
-        <figure class="hs-board hs-corp-board"><div class="hs-board-meta"><span>Corporate edition</span><span>Concept preview</span></div><div class="hs-object-stage" data-corp-stage>${deviceMock()}</div>
-          <div class="hs-board-controls">${choice('front','Front','side',true)}${choice('back','Back','side')}</div><figcaption>Color, placement and construction are subject to factory review.</figcaption></figure>
-        <div class="hs-panel"><section><h2>Configure your edition</h2><fieldset><legend>Design route</legend><div class="hs-choice-row">${choice('standard','Existing shape','route',true)}${choice('designer','Custom design','route')}</div></fieldset><p class="hs-detail" data-route-detail></p>
-        <label class="hs-field"><span>Number of units</span><input name="units" type="number" min="100" max="99999" step="1" value="100" inputmode="numeric" required></label><div class="hs-tier-buttons" aria-label="Quantity shortcuts">${[100,200,300].map(q=>'<button type="button" data-units="'+q+'">'+q+(q===300?'+':'')+'</button>').join('')}</div></section>
-        <section><fieldset><legend>Shell color <span data-selected-color></span></legend><div class="hs-swatch-list">${colorOptions()}</div></fieldset>
-          <label class="hs-field"><span>Text on screen</span><input name="mark" maxlength="24" placeholder="Your team name"></label>
-          <details class="hs-upload"><summary>Preview your logo</summary><label class="hs-field"><span>PNG, JPG or WebP · up to 3 MB</span><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label><span class="hs-small">The logo stays in this browser. The studio will request the original file after your inquiry.</span><button type="button" class="hs-text" data-clear-logo hidden>Remove logo</button><p class="hs-small" data-file-feedback role="status"></p><label class="hs-logo-permission" data-logo-permission hidden><input name="rights" type="checkbox">I have permission to use this logo for this project.</label></details></section>
-        <section class="hs-total"><div><span>Estimated unit price</span><strong data-unit aria-live="polite"></strong></div><div class="hs-small" data-quote></div></section>
-        <section><h2>Project brief</h2>${contactFields(true)}<div class="hs-fields"><label class="hs-field"><span>Delivery country</span><input name="country" maxlength="80" autocomplete="country-name" required></label><label class="hs-field"><span>Target date (optional)</span><input type="date" name="due"></label></div>
-        <label class="hs-field"><span>What would you like to make?</span><textarea name="notes" maxlength="2000" rows="3" placeholder="A blue Shell with our conference mark on the screen."></textarea></label>
-        <p class="hs-small">We’ll use these details to respond to your project. <a href="#/privacy" target="_blank" rel="noopener" aria-label="Privacy details (opens in a new tab)">Privacy</a></p>
-        <button class="hs-button hs-wide" type="submit">Send project brief</button>${receipt}</section>
-        </div></form>
-      <section class="hs-next"><div>${tag('After you send your brief')}<h2>From brief to badge.</h2><a class="hs-text hs-project-link" href="#/tidb">See the TiDB design study</a></div><ol><li><strong>Design review</strong><p>The studio confirms the concept, materials and costs. If design work needs a $100–$200 reservation, you’ll receive the amount and terms before paying.</p></li><li><strong>Sample approval</strong><p>Review a proof or sample and sign off on the final logo, finish and delivery schedule.</p></li><li><strong>Production</strong><p>Bulk production starts after your team approves the quote and contract and pays the agreed production deposit.</p></li></ol></section>
-    </article>`;
-  }
-  function initCorporate(form) {
-    const fields=form.elements,board=form.querySelector('.hs-board'), front=board.querySelector('.hs-mock-shell'),stage=form.querySelector('[data-corp-stage]');
-    const back=document.createElement('img');back.className='hs-board-device';back.src=silver;back.alt='Reference back of the Moon Silver Button';back.hidden=true;stage.append(back);
-    let imageUrl='', imageSeq=0;
-    function quote() {
-      const q=fields.units.valueAsNumber;
-      const requestsNewStructure=/(custom|new|different|bespoke|bone|star|heart)[ -]+(shape|mou?ld)|shaped like|all[ -]metal|full[ -]metal|die[ -]cast|hollow[ -]metal|异形|骨头形|全金属|开模|改形/i.test(fields.notes.value);
-      const std=fields.route.value==='standard'&&!requestsNewStructure, valid=Number.isInteger(q)&&q>=100&&q<=99999;
-      const unit=q>=300?88:q>=200?98:108;
-      return {q,std,valid,unit};
-    }
-    function refresh() {
-      const {q,std,valid,unit}=quote();
-      const color=palette[Number(fields.colour.value)]||palette[0],showFront=fields.side.value==='front';
-      board.style.setProperty('--chosen',color.hex);
-      front.hidden=!showFront;back.hidden=showFront;
-      const im=board.querySelector('[data-show-logo]'),type=board.querySelector('[data-show-type]'),mark=fields.mark.value.trim();
-      im.hidden=!imageUrl&&Boolean(mark);im.src=imageUrl||'/assets/sugarat-wordmark.png';im.alt=imageUrl?'Your logo preview':'Sugar At wordmark';
-      type.textContent=mark;type.hidden=!mark;
-      form.querySelector('[data-selected-color]').textContent=color.name;
-      form.querySelector('[data-route-detail]').textContent=std?'Use an existing shell shape with your team’s colors and logo.':(fields.route.value==='standard'?'Your brief describes a new shape or construction. The studio will quote this as a custom design.':'A new shape, material or licensed design receives an individual studio quote.');
-      form.querySelector('[data-unit]').textContent=!std?'By quote':valid?money(unit):'—';
-      form.querySelector('[data-quote]').textContent=!std?'The studio will quote the design and any licensing fees.':valid?money(q*unit)+' for '+q.toLocaleString('en-US')+' sets. Custom work, shipping and taxes are quoted separately.':'Enter between 100 and 99,999 units.';
-      form.querySelectorAll('[data-units]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.units)===q)));
-      form.querySelector('[data-clear-logo]').hidden=!imageUrl;
-      const selectedFile=Boolean(fields.logo.files[0]);form.querySelector('[data-logo-permission]').hidden=!selectedFile;
-      fields.rights.required=selectedFile;if(!selectedFile)fields.rights.checked=false;
-    }
-    form.querySelectorAll('[data-units]').forEach(b=>b.addEventListener('click',()=>{fields.units.value=b.dataset.units;refresh();}));
-    form.querySelector('[data-clear-logo]').addEventListener('click',()=>{imageSeq++;fields.logo.value='';imageUrl='';form.querySelector('[data-file-feedback]').textContent='';refresh();});
-    fields.logo.addEventListener('change',()=>{
-      const seq=++imageSeq, file=fields.logo.files[0],feedback=form.querySelector('[data-file-feedback]');
-      fields.rights.checked=false;
-      imageUrl='';feedback.textContent='';
-      if(!file){refresh();return;}
-      if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>3*1024*1024){fields.logo.value='';feedback.textContent='Choose a PNG, JPG or WebP under 3 MB.';refresh();return;}
-      const reader=new FileReader();reader.onload=()=>{if(seq!==imageSeq)return;const check=new Image();check.onload=()=>{if(seq===imageSeq){imageUrl=String(reader.result);refresh();}};check.onerror=()=>{if(seq===imageSeq){fields.logo.value='';feedback.textContent='This image could not be opened.';refresh();}};check.src=String(reader.result);};reader.onerror=()=>{if(seq===imageSeq){fields.logo.value='';feedback.textContent='This file could not be read.';}};reader.readAsDataURL(file);refresh();
-    });
-    form.addEventListener('input',refresh);refresh();
-    wireInquiry(form,()=>{
-      const {std,q,unit,valid}=quote(); if(!valid)return null;
-      return ['Corporate edition inquiry', 'Company: '+fields.company.value, 'Route: '+(std?'Existing shape':'Custom design'), 'Quantity: '+q,
-        'Shell color: '+palette[Number(fields.colour.value)].name, 'Screen text: '+(fields.mark.value||'None'), 'Logo file for follow-up: '+(fields.logo.files[0]?.name||'None'), 'Logo use permission confirmed: '+(fields.logo.files[0]?'Yes':'No file'),
-        'Delivery country: '+fields.country.value,'Target date: '+(fields.due.value||'Open'),std?'Base estimate: '+money(unit)+' per set / '+money(unit*q)+' total, before custom work, shipping and tax.':'Individual quote requested.',
-        'Brief: '+fields.notes.value].join('\n');
-    });
-  }
-  function wireInquiry(form, makeMessage) {
-    const feedback=form.querySelector('.hs-response');
-    let lastPayload='', requestId='', busy=false;
-    form.addEventListener('input', () => { if (!busy) feedback.textContent = ''; });
-    form.addEventListener('submit',async e=>{
-      e.preventDefault();if(busy||!form.reportValidity())return;
-      const message=makeMessage();if(!message)return;
-      const data={name:form.elements.name.value.trim(),email:form.elements.email.value.trim(),topic:'collaboration',message};
-      const signature=JSON.stringify(data);if(signature!==lastPayload){lastPayload=signature;requestId=crypto.randomUUID();}
-      const controls = Array.from(form.elements).filter(control => !control.disabled && control.matches('input, select, textarea, button'));
-      busy=true;
-      form.setAttribute('aria-busy','true');
-      for (const control of controls) control.disabled = true;
-      feedback.textContent='Sending to the studio…';
-      try{
-        const resp=await fetch('/api/intake/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,submissionId:requestId}),signal:AbortSignal.timeout(14000)});
-        const result=await resp.json().catch(()=>null);
-        if(!resp.ok||result?.received!==true)throw new Error(result?.error?.message||'Online submission is temporarily unavailable.');
-        if(!form.isConnected)return;
-        feedback.innerHTML='<strong>Request received.</strong> The studio will reply to '+html(data.email)+'. No payment has been taken.';
-      }catch(err){
-        if(!form.isConnected)return;
-        const mail='mailto:hello@sugarat.ai?subject='+encodeURIComponent(message.split('\n')[0])+'&body='+encodeURIComponent(message+'\n\n'+data.name+'\n'+data.email);
-        feedback.innerHTML='We could not confirm receipt. Retry or <a href="'+html(mail)+'">email this brief to the studio</a>.';
-      }finally{
-        busy=false;
-        form.removeAttribute('aria-busy');
-        for (const control of controls) control.disabled = false;
-      }
-    });
+    return `<article class="hs hs-corp">${crumb('Custom Orders')}<div class="hs-intro"><h1>Custom <i>Button.</i></h1><p>Sugar Ant V1 · One Button and one complimentary Twist shell per set.</p></div>
+      <section data-custom-order-page aria-label="Custom order configuration"></section></article>`;
   }
   function render(page,id,query='') {
     if (page === 'shop') {
@@ -495,8 +384,6 @@
     const set = main.querySelector('[data-hs-set]');
     if(set) initSet(set);
     else if(page==='shop'&&query)window.BineuCommerce.init(main);
-    const corporateForm = main.querySelector('[data-hs-corporate]');
-    if (corporateForm) initCorporate(corporateForm);
   }
   if (typeof document !== 'undefined') {
     window.addEventListener('bineu:route', bindShopScene);

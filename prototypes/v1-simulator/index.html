@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' ws://127.0.0.1:* https://draft-user.s3.us-east-2.amazonaws.com https://s3.us-east-2.amazonaws.com https://bot.sugarat.ai https://pub-e9213ff7ca1945e29da8264df7d7b5df.r2.dev https://48badfe5cd1e197e14f288aa45ef8b04.r2.cloudflarestorage.com; object-src 'none'; base-uri 'none'">
+  <link rel="icon" href="data:,">
+  <title>Sugarat V1 Firmware Simulator</title>
+  <link rel="stylesheet" href="./style.css?v=14">
+  <!--site-head-->
+</head>
+<body>
+  <!--site-header-->
+  <main>
+    <header class="mast">
+      <div class="firmware-actions">
+        <select id="language" aria-label="语言" title="语言">
+          <option value="en">EN</option>
+          <option value="zh-CN">中文</option>
+        </select>
+        <select id="firmware-list" aria-label="切换固件" title="切换固件">
+          <option value="" selected disabled data-i18n>选择固件</option>
+          <option value="95df55785e72cdf8a9154121834c21120bc8b68731abe3699cf3ed623c61a125">sugarat_race-0.2.1.bin</option>
+        </select>
+        <a id="download" class="icon-button" href="./firmware/sugarat_race-0.2.1.bin" download aria-label="下载内置固件" title="下载内置固件"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download"></use></svg></a>
+        <label id="drop" class="load-button">
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#folder"></use></svg><span data-i18n>载入固件</span>
+          <input id="file" type="file" accept=".bin" aria-label="载入固件">
+        </label>
+        <button class="icon-button" id="restart" type="button" aria-label="重启" title="重启" disabled><svg class="icon" aria-hidden="true"><use href="./icons.svg#restart"></use></svg></button>
+        <button class="icon-button" id="stop" type="button" aria-label="停止" title="停止" disabled><svg class="icon" aria-hidden="true"><use href="./icons.svg#stop"></use></svg></button>
+        <button type="button" id="dev-open" class="dev-entry"><svg class="icon" aria-hidden="true"><use href="./icons.svg#code"></use></svg><span data-i18n>开发固件</span></button>
+      </div>
+    </header>
+
+    <section class="workbench" aria-label="模拟器工作区">
+      <div class="stage">
+        <div class="device-view">
+          <canvas id="badge" aria-label="Sugarat V1 互动 3D 模型"></canvas>
+        </div>
+      </div>
+
+      <div id="receive-overlay" hidden aria-live="polite">
+        <div class="receive-indicator">
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#upload"></use></svg>
+          <strong data-i18n>松开以载入固件</strong>
+          <span data-i18n>把文件拖到页面任意位置</span>
+        </div>
+      </div>
+      <div id="touch-hint" role="tooltip" hidden data-i18n>点击右上角的锁，锁定视角后即可操作屏幕。</div>
+
+      <nav class="tool-rail" aria-label="调试工具">
+        <button class="icon-button" id="tools-toggle" type="button" aria-label="添加调试工具" title="添加调试工具" aria-controls="tools-drawer" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="./icons.svg#tools"></use></svg></button>
+        <div id="pinned-tools">
+          <button class="icon-button" type="button" data-open-tool="motion" aria-label="设备倾斜" title="设备倾斜" aria-controls="tools-drawer" aria-expanded="false" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#tilt"></use></svg></button>
+          <button class="icon-button" type="button" data-open-tool="wifi" aria-label="模拟 Wi-Fi" title="模拟 Wi-Fi" aria-controls="tools-drawer" aria-expanded="false" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#wifi"></use></svg></button>
+          <button class="icon-button" type="button" data-open-tool="phone" aria-label="连接设备热点" title="连接设备热点" aria-controls="tools-drawer" aria-expanded="false" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#phone"></use></svg></button>
+          <button class="icon-button" type="button" data-open-tool="speaker" aria-label="扬声器" title="扬声器" aria-controls="tools-drawer" aria-expanded="false" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#sound"></use></svg></button>
+          <button class="icon-button" type="button" data-open-tool="mic" aria-label="麦克风" title="麦克风" aria-controls="tools-drawer" aria-expanded="false" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#mic"></use></svg></button>
+          <button class="icon-button" type="button" data-open-tool="key" aria-label="侧键" title="侧键" aria-controls="tools-drawer" aria-expanded="false" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#key"></use></svg></button>
+        </div>
+      </nav>
+      <aside class="drawer drawer-left" id="tools-drawer" hidden aria-labelledby="tools-title">
+        <div class="drawer-header">
+          <h2 id="tools-title">添加调试工具</h2>
+          <button class="icon-button" id="tools-close" type="button" aria-label="关闭工具抽屉" title="关闭工具抽屉"><svg class="icon" aria-hidden="true"><use href="./icons.svg#close"></use></svg></button>
+        </div>
+        <div class="drawer-body">
+          <section id="tool-catalog" class="tool-catalog">
+            <button type="button" aria-pressed="false" data-add-tool="motion"><svg class="icon" aria-hidden="true"><use href="./icons.svg#tilt"></use></svg><span data-i18n>设备倾斜</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"></use></svg></button>
+            <button type="button" aria-pressed="false" data-add-tool="wifi"><svg class="icon" aria-hidden="true"><use href="./icons.svg#wifi"></use></svg><span data-i18n>模拟 Wi-Fi</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"></use></svg></button>
+            <button type="button" aria-pressed="false" data-add-tool="phone"><svg class="icon" aria-hidden="true"><use href="./icons.svg#phone"></use></svg><span data-i18n>连接设备热点</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"></use></svg></button>
+            <button type="button" aria-pressed="false" data-add-tool="speaker"><svg class="icon" aria-hidden="true"><use href="./icons.svg#sound"></use></svg><span data-i18n>扬声器</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"></use></svg></button>
+            <button type="button" aria-pressed="false" data-add-tool="mic"><svg class="icon" aria-hidden="true"><use href="./icons.svg#mic"></use></svg><span data-i18n>麦克风</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"></use></svg></button>
+            <button type="button" aria-pressed="false" data-add-tool="key"><svg class="icon" aria-hidden="true"><use href="./icons.svg#key"></use></svg><span data-i18n>侧键</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"></use></svg></button>
+          </section>
+          <section data-tool-panel="motion" data-title="设备倾斜" hidden>
+            <fieldset class="motion" id="motion" disabled>
+              <legend data-i18n>设备倾斜</legend>
+              <div class="tilt-pad" id="tilt-pad">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <circle cx="100" cy="100" r="87"/><circle cx="100" cy="100" r="57"/>
+                  <path d="M100 13v174M13 100h174M38.5 38.5l123 123m0-123-123 123"/>
+                  <path d="m96 23 4-4 4 4m73 73 4 4-4 4m-73 73-4 4-4-4m-73-73-4-4 4-4"/>
+                  <path id="tilt-vector" d="M100 100L100 100"/>
+                </svg>
+                <button id="tilt-thumb" type="button" aria-label="倾斜摇杆" aria-describedby="tilt-help"><svg class="icon" aria-hidden="true"><use href="./icons.svg#tilt"></use></svg></button>
+              </div>
+              <div class="tilt-values">
+                <div><span data-i18n>左右</span><output id="roll-value">0°</output></div>
+                <div><span data-i18n>前后</span><output id="pitch-value">0°</output></div>
+              </div>
+              <p id="tilt-help" data-i18n>拖动摇杆设置角度。方向键可临时倾斜，松开后恢复设定值。</p>
+              <button id="level" type="button" data-i18n>回正</button>
+            </fieldset>
+          </section>
+          <section data-tool-panel="wifi" data-title="模拟 Wi-Fi" hidden>
+            <section class="wifi" aria-labelledby="wifi-title">
+              <h2 id="wifi-title" data-i18n>模拟 Wi-Fi</h2>
+              <div class="wifi-actions">
+                <button id="wifi-scan" type="button" aria-pressed="false" data-i18n>开启可扫描热点</button>
+                <button id="wifi-share" type="button" aria-pressed="false" data-i18n>共享启动器 Wi-Fi 凭证</button>
+              </div>
+              <p id="wifi-status" role="status"></p>
+              <p id="wifi-relay-status" role="status"></p>
+              <p class="hint" data-i18n>切换会重启运行中的固件。</p>
+              <details>
+                <summary data-i18n>热点设置</summary>
+                <form id="wifi-form" autocomplete="off">
+                  <label><span data-i18n>热点名称</span> <input id="wifi-ssid" maxlength="32" required></label>
+                  <label><span data-i18n>测试密码</span> <input id="wifi-password" type="password" maxlength="63" placeholder="留空为开放网络"></label>
+                  <label class="wifi-check"><input id="wifi-internet" type="checkbox"> <span data-i18n>允许固件访问互联网</span></label>
+                  <div class="actions">
+                    <button type="submit" data-i18n>保存共享凭证</button>
+                    <button id="wifi-clear" type="button" data-i18n>恢复默认热点</button>
+                  </div>
+                  <p class="hint" data-i18n>使用测试凭证。凭证留在此浏览器，在固件启动时注入。</p>
+                </form>
+              </details>
+            </section>
+          </section>
+          <section data-tool-panel="phone" data-title="连接设备热点" hidden>
+            <div class="virtual-phone">
+              <div class="phone-status-bar" aria-hidden="true"><span>9:41</span><svg class="icon"><use href="./icons.svg#wifi"></use></svg></div>
+              <form id="phone-form" autocomplete="off">
+                <h3>Wi-Fi</h3>
+                <p id="phone-status" role="status"></p>
+                <button id="phone-network" type="button" hidden>
+                  <span id="phone-network-name"></span>
+                  <svg id="phone-network-lock" class="icon" aria-label="需要密码" role="img" hidden><use href="./icons.svg#lock"></use></svg>
+                  <svg class="icon" aria-hidden="true"><use href="./icons.svg#wifi"></use></svg>
+                </button>
+                <div class="phone-fields" id="phone-credentials" hidden>
+                  <label><span data-i18n>热点密码</span><input id="phone-password" type="password" maxlength="63" required></label>
+                </div>
+                <button id="phone-join" type="submit" data-i18n hidden>连接热点</button>
+                <button id="phone-open" type="button" data-i18n disabled>打开管理页</button>
+              </form>
+              <div id="phone-browser" hidden>
+                <div class="phone-address"><button id="phone-back" type="button" aria-label="返回 Wi-Fi" title="返回 Wi-Fi"><svg class="icon" aria-hidden="true"><use href="./icons.svg?v=2#back"></use></svg></button><span>192.168.4.1</span></div>
+                <iframe id="phone-portal" title="设备管理页" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+              </div>
+              <div class="phone-home-bar" aria-hidden="true"></div>
+            </div>
+          </section>
+          <section data-tool-panel="speaker" data-title="扬声器" hidden>
+            <span class="speaker-controls">
+              <button id="sound" type="button" aria-pressed="false">开启声音</button>
+              <meter id="sound-level" min="0" max="1" value="0" aria-label="固件音量"></meter>
+            </span>
+          </section>
+          <section data-tool-panel="mic" data-title="麦克风" hidden>
+            <div class="mic-controls">
+              <button id="mic" type="button" aria-pressed="false" disabled>开启麦克风</button>
+              <meter id="mic-level" min="0" max="1" value="0" aria-label="麦克风输入电平"></meter>
+              <span id="mic-status" role="status"></span>
+            </div>
+          </section>
+          <section data-tool-panel="key" data-title="侧键" hidden>
+            <button id="side-key" type="button" disabled>按下侧键</button>
+            <p class="hint" id="power-hint" data-i18n>短按行为由固件决定，按住后松手可关机。关机或休眠后再按一次开机。</p>
+          </section>
+        </div>
+      </aside>
+
+      <div class="camera-tools" aria-label="相机">
+        <button class="icon-button" id="camera-lock" type="button" aria-label="锁定视角" title="锁定视角" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="./icons.svg#unlock"></use></svg></button>
+        <button class="camera-button" type="button" id="angle-toggle" aria-label="调整视角" aria-expanded="false" aria-controls="camera-drawer" title="调整视角">
+          <svg class="camera-glyph" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="13"/><ellipse cx="18" cy="18" rx="6" ry="13"/>
+            <g id="orbit-indicator" transform="rotate(-19 18 18)"><ellipse class="highlight" cx="18" cy="18" rx="16" ry="6"/><circle id="orbit-dot" cx="14" cy="23.8" r="2"/></g>
+          </svg>
+          <output id="angle-value" for="angle">−12°</output>
+        </button>
+        <button class="camera-button" type="button" id="zoom-toggle" aria-label="调整缩放" aria-expanded="false" aria-controls="camera-drawer" title="调整缩放">
+          <svg class="camera-glyph zoom-glyph" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="3" y="10" width="30" height="16" rx="5"/><path d="M7 17v4m5-6v6m6-7v8m6-7v6m5-4v4"/>
+            <line class="highlight" id="zoom-marker" x1="20" x2="20" y1="12" y2="24"/>
+          </svg>
+          <output id="zoom-value" for="zoom">100%</output>
+        </button>
+      </div>
+      <aside class="drawer drawer-right" id="camera-drawer" hidden aria-labelledby="camera-title">
+        <div class="drawer-header">
+          <h2 id="camera-title">视角</h2>
+          <button class="icon-button" id="camera-close" type="button" aria-label="关闭相机抽屉" title="关闭相机抽屉"><svg class="icon" aria-hidden="true"><use href="./icons.svg#close"></use></svg></button>
+        </div>
+        <div class="drawer-body">
+          <section class="precision" id="angle-panel" hidden>
+            <label for="angle" data-i18n>旋转角度</label>
+            <input id="angle" type="range" min="-180" max="180" value="-12">
+            <div class="scale"><span>−180°</span><span>0°</span><span>180°</span></div>
+            <button id="angle-reset" type="button" data-i18n>回正</button>
+          </section>
+          <section class="precision" id="zoom-panel" hidden>
+            <label for="zoom" data-i18n>缩放比例</label>
+            <div class="zoom-adjust">
+              <button class="icon-button" id="zoom-out" type="button" aria-label="缩小" title="缩小"><svg class="icon" aria-hidden="true"><use href="./icons.svg#minus"></use></svg></button>
+              <input id="zoom" type="range" min="65" max="125" value="100">
+              <button class="icon-button" id="zoom-in" type="button" aria-label="放大" title="放大"><svg class="icon" aria-hidden="true"><use href="./icons.svg#plus"></use></svg></button>
+            </div>
+            <button id="zoom-reset" type="button" data-i18n>恢复 100%</button>
+          </section>
+        </div>
+      </aside>
+
+      <div class="workspace-footer">
+        <button class="icon-button" id="log-toggle" type="button" aria-label="串口日志" title="串口日志" aria-controls="serial-drawer" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg></button>
+        <div class="run-status"><span id="state" role="status">等待固件</span><span id="frames">0 帧</span></div>
+      </div>
+      <p id="firmware-notice" class="firmware-notice" role="status" hidden></p>
+      <aside class="drawer drawer-left serial-drawer" id="serial-drawer" aria-label="串口日志" hidden>
+        <div class="drawer-header">
+          <h2 data-i18n>串口日志</h2>
+          <button id="clear" type="button" data-i18n>清空</button>
+          <button class="icon-button" id="log-close" type="button" aria-label="关闭串口日志" title="关闭串口日志"><svg class="icon" aria-hidden="true"><use href="./icons.svg#close"></use></svg></button>
+        </div>
+        <pre id="log" tabindex="0"></pre>
+      </aside>
+      <p class="hint" id="play-hint" hidden>锁定视角后，长按星座表盘中央可重新选择。</p>
+    </section>
+  </main>
+  <dialog id="dev-dialog" class="dev-dialog" aria-labelledby="dev-title">
+    <div class="drawer-header">
+      <h2 id="dev-title" data-i18n>开发你的固件</h2>
+      <button class="icon-button" id="dev-close" type="button" aria-label="关闭开发弹窗" title="关闭开发弹窗"><svg class="icon" aria-hidden="true"><use href="./icons.svg#close"></use></svg></button>
+    </div>
+    <div class="drawer-body dev-body">
+      <p data-i18n>用开发提示词让 AI 编程工具为你的 Sugarat 设备写固件，或下载桌面端工具。</p>
+      <h3 data-i18n>开发提示词</h3>
+      <textarea id="dev-prompt" class="dev-prompt" rows="7" readonly aria-label="开发提示词"></textarea>
+      <button type="button" id="dev-copy" data-i18n>复制提示词</button>
+      <p id="dev-copy-status" class="hint" role="status"></p>
+      <h3 data-i18n>桌面端工具</h3>
+      <button type="button" id="dev-download" data-i18n>下载 Sugarat IDE（Mac · Apple Silicon）</button>
+      <p id="dev-download-status" class="hint" role="status"></p>
+    </div>
+  </dialog>
+  <script type="module" src="./app.js?v=15"></script>
+</body>
+</html>

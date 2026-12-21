@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d+yN8rRv0oY2MHEj31EITEyrIv4MrzGmWDM0sQWJ3hs=' blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Sugarat Cover</title>
+</head>
+<body>
+<script>
+window.addEventListener('message', function start(event) {
+  if (event.source !== parent || event.origin !== location.origin || event.data?.type !== 'sugarat-portal' || !event.ports[0]) return;
+  window.removeEventListener('message', start);
+  const { html, css, js, font } = event.data;
+  const port = event.ports[0];
+  const requests = new Map();
+  let nextId = 0;
+  port.onmessage = ({ data }) => {
+    const request = requests.get(data.id);
+    if (!request) return;
+    requests.delete(data.id);
+    if (data.error) request.reject(new TypeError('Device disconnected'));
+    else request.resolve(new Response(data.body, {
+      status: data.status,
+      headers: { 'Content-Type': data.contentType || 'application/octet-stream' },
+    }));
+  };
+  window.fetch = async (path, options = {}) => {
+    const id = ++nextId;
+    const body = options.body instanceof Blob ? await options.body.arrayBuffer() : new ArrayBuffer(0);
+    const signal = options.signal;
+    signal?.throwIfAborted();
+    const response = new Promise((resolve, reject) => {
+      requests.set(id, { resolve, reject });
+      port.postMessage({
+        id, path, method: options.method || 'GET',
+        token: options.headers?.['X-Cover-Token'],
+        contentType: options.headers?.['Content-Type'],
+        body,
+      }, [body]);
+    });
+    const abort = () => {
+      requests.get(id)?.reject(signal.reason);
+      requests.delete(id);
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+    try { return await response; }
+    finally { signal?.removeEventListener('abort', abort); }
+  };
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  page.querySelectorAll('script, link, meta, iframe, object, embed').forEach(node => node.remove());
+  document.body.replaceChildren(...page.body.childNodes);
+  const style = document.createElement('style');
+  const fontUrl = URL.createObjectURL(new Blob([font], { type: 'font/woff2' }));
+  style.textContent = css.replaceAll('/font.woff2', fontUrl);
+  document.head.append(style);
+  const script = document.createElement('script');
+  const scriptUrl = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
+  script.src = scriptUrl;
+  script.onload = () => URL.revokeObjectURL(scriptUrl);
+  document.body.append(script);
+});
+</script>
+</body>
+</html>

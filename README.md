@@ -2,6 +2,14 @@
 
 官网日常开发从 `main` 创建任务分支，通过 PR 审查后合并。命令和可转发给同事或 Agent 的提示词见 [官网协作说明](CONTRIBUTING.md)。线上构建使用 `npm run build:vercel`，具体发布入口见 [Vercel 发布说明](docs/redesign-launch.md)。
 
+## SayCraft 海外配对
+
+打开 [SayCraft 设备绑定](https://sugarat.ai/#/pair)，使用 Sugarat 账号登录，输入徽章显示的六位配对码。登录回跳只保留页面地址。服务端从海外 Agent Link 读取个人智能体、类型和能力目录。首次绑定或保存设置时创建名为 saycraft 的个人智能体，复用已有的同名智能体。语言选项来自类型属性，模型和音色来自能力目录。绑定前需向所选提供商开放 `saycraft-pocketjs-v30` 技能。
+
+网页角色使用固件的倾听和说话帧。更新角色时在官网根目录运行 `python3 scripts/export-saycraft.py /path/to/ThinkReady`，需要 C 编译器和 Pillow。运行 `node --test tests/saycraft.mjs tests/platform-account.mjs` 验证登录回跳和绑定请求。
+
+## 历史更新
+
 2026-11-17：已增加 Shopify 商品与结账接入，配置、商品 SKU 映射和验收边界见 [Shopify integration](docs/shopify-integration.md)。使用真实 Shopify 配置时，旧静态报价不作为可购买价格；未上架商品与缺货商品不能购买。
 
 2026-11-12 本地开发更新：英文开发者页和真实玩法社区入口已加入，浏览器安装流程使用 Web Serial。最新来源、构建和验证边界见 [Web community implementation](docs/web-community.md)。下文 v9 为原始导出记录，不表示本地更新已发布。
@@ -153,9 +161,15 @@ npm test
 
 本地预览地址仅供本机访问；生产部署使用上述 Worker 配置，不以本地预览服务器代替生产服务。
 
+## 官网启动器烧录
+
+[上手指南](https://sugarat.ai/#/my-device/guide)的快捷烧录和完整烧录都在页面内通过 Web Serial 运行。完整烧录从固件中心获取最新官方启动器，并将它写入包含三个预装玩法的 32 MiB 镜像。用户确认后才擦除整片 Flash，重启前校验整片读回的摘要。
+
+更换预装玩法时，从 ThinkReady 的启动器在线工作台构建输出取用已校验的 `starter-<sha256>.bin.gz`，同时更新 `public/assets/firmware/` 下的文件与 `src/web/launcher-full-flash.js` 中的 SHA-256。单独发布启动器应用时，网站会自动取到新版本。
+
 ## 官网 Mac 安装包
 
-下载页从同域的 `/downloads/desktop.json` 读取版本和 Apple Silicon 安装包地址。Vercel 将该请求转发到 [桌面发布仓库的清单](https://github.com/suoyousheng-bot/sugarat-releases/blob/main/downloads/desktop.json)。桌面发布器在公开验证 DMG 后更新清单，每次发版无需重新部署网站。本地预览使用 `public/downloads/desktop.json` 作为离线示例，该文件不进入 Vercel 部署。
+下载页从同域的 `/downloads/desktop.json` 读取版本和 Apple Silicon 安装包地址。Vercel 将该请求转发到 [桌面发布仓库的清单](https://github.com/deotamade/sugarat-releases/blob/main/downloads/desktop.json)。安装包地址使用 `deotamade/sugarat-releases`；仓库迁移前写入的 `suoyousheng-bot/sugarat-releases` 地址仍被接受，GitHub 会把它跳转到新仓库。桌面发布器在公开验证 DMG 后更新清单，每次发版无需重新部署网站。本地预览使用 `public/downloads/desktop.json` 作为离线示例，该文件不进入 Vercel 部署。
 
 ## Sugarat 平台登录与新版社区（2026-11-13）
 

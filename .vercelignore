@@ -15,3 +15,8 @@ tests/
 *.log
 .DS_Store
 public/downloads/desktop.json
+# 模拟器在构建时从 prototypes/v1-simulator 装配，运行时文件必须上传。
+prototypes/v1-simulator/test-output/
+prototypes/v1-simulator/app.js
+!prototypes/v1-simulator/runtime/
+!prototypes/v1-simulator/runtime/**

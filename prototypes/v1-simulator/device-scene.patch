@@ -1,0 +1,28 @@
+--- device-scene.ts
++++ device-scene.ts
+@@ -35,8 +35,12 @@
+   private keyAnimation: number | undefined
+ 
+   constructor(private readonly canvas: HTMLCanvasElement) {
+-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
+-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
++    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false })
++    const gl = this.renderer.getContext()
++    const info = gl.getExtension('WEBGL_debug_renderer_info')
++    const rendererName = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : ''
++    const software = /swiftshader|llvmpipe|software/i.test(rendererName)
++    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, software ? 1 : 1.5))
+     this.renderer.outputColorSpace = THREE.SRGBColorSpace
+     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+     this.renderer.toneMappingExposure = 1.05
+@@ -215,7 +219,9 @@
+     else {
+       this.live?.dispose()
+       this.live = new THREE.CanvasTexture(canvas)
+-      this.live.colorSpace = THREE.SRGBColorSpace; this.live.anisotropy = 4
++      this.live.colorSpace = THREE.SRGBColorSpace
++      this.live.generateMipmaps = false
++      this.live.minFilter = THREE.LinearFilter
+     }
+     const material = this.screen.material
+     if (material instanceof THREE.MeshBasicMaterial && material.map !== this.live) {

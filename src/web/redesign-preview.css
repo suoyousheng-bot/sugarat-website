@@ -147,3 +147,47 @@ body #support-chat {
 .redesign-play [data-play-list] {
   margin-bottom: 1rem;
 }
+
+.redesign-play.play-codes .hp-index:has([data-play-list][hidden]):has([data-gallery][hidden]) { min-height: 130vh; }
+
+@media (max-width: 760px) {
+  body:has(.play-codes) :is(#support-chat, #custom-order-launcher) { display: none; }
+  .redesign-play [data-play-list] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+  .redesign-play [data-play-list] .live-card {
+    --live-card-cover-height: clamp(96px, 29vw, 144px);
+    border-radius: 14px;
+    min-width: 0;
+    padding-bottom: 52px;
+  }
+  .redesign-play [data-play-list] .live-card-copy { padding: 9px 9px 6px; }
+  .redesign-play [data-play-list] .live-card-copy h3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .redesign-play [data-play-list] :is(.live-summary, .live-author, .live-card-footer, .live-origin-badge) {
+    display: none;
+  }
+  .redesign-play [data-play-list] :is(.live-download-code, .live-launcher-badge) {
+    inset: auto 51px 7px 7px;
+    height: 40px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: clamp(14px, 4.2vw, 17px);
+    letter-spacing: 1px;
+    color: #ffbc94;
+  }
+  .redesign-play [data-play-list] .live-card-share {
+    inset: auto 6px 7px auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+  }
+}

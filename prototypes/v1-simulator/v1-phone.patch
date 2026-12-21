@@ -1,0 +1,60 @@
+--- a/esp-soc/src/wifi.rs
++++ b/esp-soc/src/wifi.rs
+@@ -761,7 +761,15 @@
+         station.host = !self.relay;
+         *self = StationLink { relay: self.relay, tap: self.tap.take(), sta: Some(station), air: true, ..Default::default() };
+         Ok(())
++    }
++    /// Remove a virtual client while keeping any separate virtual uplink.
++    pub fn detach_station(&mut self) {
++        if let Some(nat) = self.sta_nat.as_mut() { nat.abort_all(); }
++        (self.sta, self.sta_nat, self.sta_peer) = (None, None, None);
++        self.air = !self.aps.is_empty();
++        self.netted = self.net.is_some();
+     }
++
+     /// Whether the virtual station has the frame `f` the guest sent: alone, every frame; beside
+     /// access points, what the guest's own access point sends, which the access points must not
+     /// take for their station's (a broadcast deauthentication, say). An access point sends its
+--- a/esp32s3/src/bus.rs
++++ b/esp32s3/src/bus.rs
+@@ -1085,3 +1085,12 @@
+ 
+ #[path = "bus/pins.rs"]
+ mod pins;
++
++
++impl SocBus {
++    pub fn detach_sugarat_phone(&mut self) {
++        self.flush_ticks();
++        self.periph.wifi.link.detach_station();
++        self.refresh_tick_budget();
++    }
++}
+--- a/wasm/src/lib.rs
++++ b/wasm/src/lib.rs
+@@ -20,6 +20,7 @@
+ pub use ethernet::*;
+ pub use nat::*;
+ mod s3;
++mod sugarat_phone;
+ #[cfg(target_arch = "wasm32")]
+ mod browser_jit;
+ use machine::MachineKind;
+@@ -58,6 +59,7 @@
+     nat_left: Vec<u8>,
+     /// the station's frames go to the page (`esp32sim_netmon`)
+     netmon: bool,
++    phone: Option<sugarat_phone::Phone>,
+     booted: bool,
+     /// a mask ROM ELF was loaded: a ROM boot without one would run from empty memory and print nothing
+     rom_loaded: bool,
+@@ -244,7 +246,7 @@
+     }
+     Box::into_raw(Box::new(Emu {
+         m,
+-        out: Vec::new(), ethernet_out: Vec::new(), ble_out: String::new(), nat: None, nat_out: Vec::new(), nat_left: Vec::new(), netmon: false,
++        out: Vec::new(), ethernet_out: Vec::new(), ble_out: String::new(), nat: None, nat_out: Vec::new(), nat_left: Vec::new(), netmon: false, phone: None,
+         booted: false, rom_loaded: false,
+         #[cfg(target_arch = "wasm32")]
+         jit: BrowserJit::default(),

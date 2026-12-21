@@ -35,7 +35,7 @@ export const radioDemo = {
   compatibleDevices: [{ id: 1, name: 'Sugarat V1 · 32 MiB Flash' }],
   latestVersion: { id: 1, version: '0.1.0' }, downloadCount: 0, heatScore: 0, featured: false,
   coverUrl: radioBase + 'cover.webp', license: 'apache',
-  sourceUrl: 'https://github.com/suoyousheng-bot/sugarat-hardware-kit',
+  sourceUrl: 'https://github.com/deotamade/sugarat-hardware-kit',
   content: '## A real radio build for browser installation tests\nThis is a local test listing, not a published community release. The BIN is the actual Sugarat Radio v0.1.0 application, with matching bootloader, partition table and OTA data. It includes 13 radio skins, Wi-Fi setup and internet radio playback.\n\nThe listing appears only when the community service is unavailable or contains no published plays. It is hidden when real community data is available.\n\nUse single-application installation. This replaces the current firmware and resets device settings. Back up your badge first if needed.' +
     `\n\n## License and notices\nDownload the original [license](${radioBase}LICENSE), [notices](${radioBase}NOTICE), [licensing notes](${radioBase}LICENSING.md) and [trademark notice](${radioBase}TRADEMARK.md).`,
   requirements: 'Sugarat V1 ESP32-S3 round badge with 32 MiB Flash. Desktop Chrome or Edge over HTTPS or localhost, plus a USB data cable. After installation, configure 2.4 GHz Wi-Fi on the badge. This build does not target OJBadge or Waveshare boards.',

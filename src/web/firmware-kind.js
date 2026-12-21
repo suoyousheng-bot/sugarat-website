@@ -9,9 +9,10 @@ export function isLauncherPlay(play) {
     || play.raw?.product_key?.toLowerCase() === 'sugarat_launcher'
     || play.raw?.name === 'Sugarat_Launcher';
 }
-export function installerAction(active, play) {
+export function installerAction(active, play, fullFlash = false) {
   if (!active) return 'open';
   if (active.busy) return 'show-active';
+  if (fullFlash || active.fullFlash) return fullFlash && active.fullFlash ? 'show-active' : 'replace';
   return String(active.play.id) === String(play.id) && active.play.publishedVersion.id === play.publishedVersion.id ? 'show-active' : 'replace';
 }
 export function playLocation(currentUrl, playId) {

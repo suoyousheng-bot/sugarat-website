@@ -1,9 +1,10 @@
+import { checkedCompanionUrl } from '../shared/personal-play-fields.js';
 import { isFullFirmware, isLauncherPlay, launcherProject, launcherUsbOnly } from './firmware-kind.js';
 import { readBot, productPage, versions, checkedStorage } from './platform-client.js';
 import { onAccount } from './platform-account.js';
 import { md5hex, sha, applicationIdentity, validateApplication } from './firmware-validation.js';
 import { radioDemo, radioDemoId, radioBase, isRadioDemo, radioDemoPage } from './radio-demo.js';
-export const repository = 'https://github.com/suoyousheng-bot/sugarat-hardware-kit';
+export const repository = 'https://github.com/deotamade/sugarat-hardware-kit';
 export const kitEntry = `${repository}/blob/main/AGENTS.md`;
 export const handoff = `Read ${kitEntry} and get the complete kit from the main branch: git clone --branch main --single-branch ${repository}.git. For an existing checkout, verify the repository and branch first, preserve uncommitted changes, and clone main into a new directory if the checkout differs. Follow its Skill to develop an application for my Sugarat ESP32-S3 round badge based on the requirements I describe next. Check my existing project and environment, preserve my code, obtain my authorization before resetting the device or overwriting firmware, and report compilation, flashing and physical verification separately.`;
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -33,7 +34,11 @@ export function projectProduct(product) {
   products.set(product.id, product);
   const play = product.extra_info?.play || {};
   const game = play.web_game;
-  const gameUrl = product.is_official === true && typeof game?.controller === 'string' && /^[a-z0-9_-]{2,64}$/.test(game.controller)
+  // Community authors can edit product metadata. Approve the specific product and destination together.
+  const approvedCommunityGame = product.id === 83 && product.product_key === 'play-3294e952a0f3'
+    && game?.url === 'https://instant-pulsar-muqal95.tmp.now/' && game.controller === 'sugarat_particle_controller';
+  const gameUrl = (product.is_official === true || approvedCommunityGame)
+    && typeof game?.controller === 'string' && /^[a-z0-9_-]{2,64}$/.test(game.controller)
     ? safeUrl(game.url) : '';
   return { bot: true, id: product.id, title: product.name, summary: brandDeviceText(product.description) || '', raw: product,
     author: { nickname: product.is_official ? 'Sugarat official' : `Creator #${product.user_id}` }, category: { id: String(product.category_id || ''), name: product.category_name || 'Uncategorized' },
@@ -74,6 +79,10 @@ export async function list(query = {}, signal) {
   });
   return { items, total: page.total - (page.items.length - shown.length), page: page.page, pageSize: page.page_size, hasMore: page.page * page.page_size < page.total };
 }
+export function approvedCompanionUrl(row) {
+  if (row?.is_public !== true || row.is_published !== true || row.review_status !== 'approved') return null;
+  try { return checkedCompanionUrl(row.extra_info?.companion_url); } catch { return null; }
+}
 export async function detail(playId, signal) {
   if (signal?.aborted) throw signal.reason;
   if (playId === radioDemoId) return structuredClone(radioDemo);
@@ -85,12 +94,14 @@ export async function detail(playId, signal) {
     product = (await productPage({ q: key, pageSize: '100' }, signal)).items.find(row => row.id === Number(playId));
   }
   if (!product) throw new Error('This play is not visible on Sugarat.');
-  const releases = communityVersions(rows, playId, isLauncherPlay({ raw: product })).map(row => ({ bot: true, id: row.id, appProject: row.extra_info?.app_project || null, versionCode: row.version_code, firmwareType: row.firmware_type, flashAddress: row.flash_address, isPublic: row.is_public, version: row.version, releaseNotes: row.changelog, publishedAt: row.created_at,
+  const published = communityVersions(rows, playId, isLauncherPlay({ raw: product }));
+  const releases = published.map(row => ({ bot: true, id: row.id, appProject: row.extra_info?.app_project || null, versionCode: row.version_code, firmwareType: row.firmware_type, flashAddress: row.flash_address, isPublic: row.is_public, version: row.version, releaseNotes: row.changelog, publishedAt: row.created_at,
       official: row.is_official, reviewStatus: row.review_status, canManage: row.can_manage, downloadCode: isLauncherPlay({ raw: product }) ? null : row.download_code,
       // The bot platform identifies Sugarat hardware. This is the website installer's explicit target configuration, not a bot product/revision ID.
       product: { id: 1, name: 'Sugarat round badge' }, hardwareRevision: { id: 1, name: 'Sugarat V1 · 32 MiB (confirm on device)' },
       firmware: { filename: row.file_name, sizeBytes: row.file_size, md5: row.file_md5, sha256: row.extra_info?.sha256 || null } }));
-  return { ...projectProduct(product), releases, allVersions: rows, versionCount: releases.length, latestVersion: releases[0] ? { id: releases[0].id, version: releases[0].version } : null, publishedVersion: releases[0] || null };
+  const card = projectProduct(product);
+  return { ...card, webGameUrl: card.webGameUrl ?? approvedCompanionUrl(published[0]), releases, allVersions: rows, versionCount: releases.length, latestVersion: releases[0] ? { id: releases[0].id, version: releases[0].version } : null, publishedVersion: releases[0] || null };
 }
 const publicRelease = row => row.isPublic && (row.official || row.reviewStatus === 'approved');
 // The newest public launcher; manager-only and unreviewed launcher versions are never installed.

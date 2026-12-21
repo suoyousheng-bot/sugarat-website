@@ -4,6 +4,7 @@ import { listProjects, publishProject, removeProject } from './community-project
 import { readCatalog, safeCatalog, quoteItems, payable } from './catalog.js';
 import { brandName, brandedSender } from './branding.js';
 import { handleShopifyRequest } from './shopify.js';
+import { calculate, colors, terms } from '../public/custom-studio/pricing.mjs';
 
 const COOKIE = '__Host-bineu_session';
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
@@ -201,7 +202,36 @@ const partnershipSubjects = new Map([
   ['partnership-creator', '[PARTNERSHIP] Creator · Style or play with the Button'],
   ['partnership-brand', '[PARTNERSHIP] Brand · Develop a brand edition'],
 ]);
-const inquiryTopics = ['collaboration', 'press', 'support', 'privacy', 'quote', ...partnershipSubjects.keys()];
+const quoteSubjects = new Map([
+  ['quote', '[QUOTE] Digital Corsage'],
+  ['corporate-quote', '[QUOTE] Custom Studio'],
+]);
+const inquiryTopics = ['collaboration', 'press', 'support', 'privacy', ...quoteSubjects.keys(), ...partnershipSubjects.keys()];
+
+function customStudioMessage(body) {
+  const { quantities, engraved } = body;
+  if (!Array.isArray(quantities) || quantities.length !== colors.length ||
+      !quantities.every(Number.isSafeInteger) || typeof engraved !== 'boolean') {
+    fail(400, 'invalid_custom_order', 'Choose quantities and an engraving option.');
+  }
+  const estimate = calculate(quantities, engraved);
+  if (!estimate.valid || (engraved && !estimate.eligible)) {
+    fail(400, 'invalid_custom_order', 'Choose valid quantities. Engraving requires at least 100 sets.');
+  }
+  const phone = formText(body.phone, 60);
+  if (/[\r\n]/.test(phone)) fail(400, 'invalid_field', 'Enter a valid phone number.');
+  const money = amount => '$' + amount.toLocaleString('en-US');
+  return [
+    'Sugar Ant V1 · One Button and one complimentary Twist shell per set.',
+    ...colors.map((color, index) => color.name + ': ' + quantities[index]),
+    'Total sets: ' + estimate.units,
+    'Product estimate: ' + money(estimate.unitPrice) + ' per set / ' + money(estimate.productSubtotal),
+    'Logo engraving: ' + (engraved ? money(estimate.engraving) : 'No'),
+    'Estimated total: ' + money(estimate.total) + ' USD',
+    terms,
+    ...(phone ? ['Phone / WhatsApp: ' + phone] : []),
+  ].join('\n');
+}
 
 function readQuotePhoto(value) {
   if (value === undefined) return undefined;
@@ -217,8 +247,7 @@ function readQuotePhoto(value) {
 async function sendIntakeTicket(env, row, email, content, photo) {
   if (row.ticket_sent_at) return;
   if (now() - row.created_at >= 23 * 3600) fail(409, 'ticket_review_required', 'Please email the studio to check this request before resending.');
-  const subject = partnershipSubjects.get(content.topic) ??
-    (content.topic === 'quote' ? '[QUOTE] Digital Corsage' : '[SUPPORT] Sugar At product support');
+  const subject = partnershipSubjects.get(content.topic) ?? quoteSubjects.get(content.topic) ?? '[SUPPORT] Sugar At product support';
   const sent = await provider('https://api.resend.com/emails', {
     method: 'POST', redirect: 'error',
     headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': 'sugarat-ticket/' + row.id },
@@ -259,7 +288,9 @@ async function receiveIntake(request, env, kind) {
   } else if (kind === 'contact') {
     email = normalizeEmail(body.email);
     if (!inquiryTopics.includes(body.topic)) fail(400, 'invalid_topic', 'Choose an inquiry topic.');
-    content = { topic: body.topic, name: formText(body.name, 70), message: formText(body.message, 4000, true) };
+    content = body.topic === 'corporate-quote'
+      ? { topic: body.topic, message: customStudioMessage(body) }
+      : { topic: body.topic, name: formText(body.name, 70), message: formText(body.message, 4000, true) };
     if (body.topic === 'quote') {
       photo = readQuotePhoto(body.referencePhoto);
       if (photo) content.photoSha256 = hex(await crypto.subtle.digest('SHA-256', encoder.encode(photo)));
@@ -269,7 +300,7 @@ async function receiveIntake(request, env, kind) {
     content = { device: 'Button', kind: body.kind, name: formText(body.name, 70),
       title: formText(body.title, 100, true), description: formText(body.description, 4000, true) };
   }
-  const ticket = kind === 'contact' && (content.topic === 'quote' || partnershipSubjects.has(content.topic) ||
+  const ticket = kind === 'contact' && (quoteSubjects.has(content.topic) || partnershipSubjects.has(content.topic) ||
     (content.topic === 'support' && env.TAWK_TICKET_EMAIL));
   if (ticket && (!/^[a-z0-9._+-]+@[a-z0-9.-]+\.tawk\.email$/i.test(env.TAWK_TICKET_EMAIL || '') || !env.RESEND_API_KEY || !env.EMAIL_FROM)) {
     fail(503, 'intake_unavailable', 'Online requests are temporarily unavailable. Please email the studio.');

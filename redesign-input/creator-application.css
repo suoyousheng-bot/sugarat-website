@@ -1,0 +1,49 @@
+/* Only the Creator application uses these rules; the remaining collaboration pages retain their layout. */
+.hp-creator .hp-form-panel, .hp-creator .creator-fields,
+.hp-creator .creator-interests { min-width: 0; }
+.hp-creator .hp-form-panel { align-self: start; }
+.hp-creator .creator-fields, .hp-creator .creator-interests {
+  border: 0; padding: 0; margin: 0;
+}
+.hp-creator .creator-fields { display: grid; gap: 1.45rem; }
+.hp-creator .creator-social { display: grid; grid-template-columns: minmax(8.65rem, .43fr) minmax(0, 1fr); gap: .5rem; }
+.hp-creator .hp-field :is(input,select) { min-height: 46px; }
+.hp-creator .creator-hint, .hp-creator .creator-interests legend span {
+  color: #565d67; font-size: .84rem; line-height: 1.45; font-weight: 400;
+}
+.hp-creator .creator-interests legend {
+  padding: 0; margin: 0 0 .66rem; font-size: .9375rem; font-weight: 600; line-height: 1.45;
+}
+.hp-creator .creator-interests legend span { padding-left: .36rem; }
+.hp-creator .creator-options { display: flex; flex-wrap: wrap; gap: .45rem; }
+.hp-creator .creator-option { position: relative; display: inline-flex; cursor: pointer; }
+.hp-creator .creator-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.hp-creator .creator-option span {
+  border: 1px solid #b8bdc7; border-radius: 999px; display: inline-flex; align-items: center;
+  min-height: 44px; padding: .5rem .95rem; font: inherit; font-size: .94rem; line-height: 1.3; color: var(--hp-ink);
+}
+.hp-creator .creator-option input:focus-visible + span { outline: 2px solid #4c68fc; outline-offset: 3px; }
+.hp-creator .creator-option input:checked + span { background: var(--hp-ink); border-color: var(--hp-ink); color: white; }
+.hp-creator .hp-overview figure { aspect-ratio: 1.26; }
+.hp-creator .hp-overview figure img { object-position: 50% 48%; }
+.hp-creator .hp-actions { margin-top: -.2rem; }
+.hp-creator .hp-actions button { min-width: 10rem; }
+.hp-creator .creator-receipt { border-block: 1px solid var(--hp-line); padding: 1.5rem 0; }
+.hp-creator .creator-receipt h2 { margin: 0 0 .7rem; overflow-wrap: anywhere; }
+.hp-creator .creator-receipt p { margin: 0 0 .8rem; }
+.hp-creator .creator-receipt .hp-link { margin-top: .65rem; }
+.hp-creator .hp-feedback:not(:empty) { color: #843744; }
+@media (hover: hover) {
+  .hp-creator .creator-option:hover span { border-color: var(--hp-ink); }
+}
+@media (max-width: 780px) {
+  .hp-creator { gap: 1.65rem; padding-top: 1.55rem; padding-bottom: 3rem; }
+  .hp-creator .hp-overview .hp-kicker { margin: 1rem 0 .45rem; }
+  .hp-creator .hp-overview h1 { font-size: clamp(41px, 7.7vw, 63px); }
+  .hp-creator .hp-overview .hp-lede { margin-top: .6rem; }
+  .hp-creator .hp-form-panel h2 { margin-bottom: 1.25rem; }
+  .hp-creator .creator-fields { gap: 1.15rem; }
+}
+@media (max-width: 360px) {
+  .hp-creator .creator-social { grid-template-columns: minmax(0, 1fr); }
+}

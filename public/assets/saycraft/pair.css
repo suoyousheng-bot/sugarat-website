@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:host{all:initial;display:block;margin:0;background:#fcf9f4;color:#292129;font:16px "Sugar Rounded Text",sans-serif}
+main{max-width:460px;margin:auto;padding:0 20px}
+header,label,.flex,.device{display:flex;align-items:center;justify-content:space-between}
+header{height:76px;border-bottom:1px solid #e7dfd9}
+button,select,input{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button{font-weight:750;min-height:44px}
+header button,#save{font-size:14px;border:1px solid #d8cec8;border-radius:24px;padding:7px 15px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:"Sugar Rounded Display",sans-serif;font-weight:500}
+h1{font-size:32px;letter-spacing:-.7px;margin:28px 0 19px}
+h2{font-size:36px;letter-spacing:-1px;margin:14px 0 6px}
+h3{font-size:22px}
+article{background:#10152b;color:#e6faff;position:relative;padding:28px 22px 22px;border-radius:24px}
+.companion{position:absolute;right:17px;top:21px;width:154px;height:124px;image-rendering:pixelated;
+  background:url(companion.png) 0 0/7392px 248px no-repeat;animation:badge 4.8s steps(48) infinite}
+@keyframes badge{to{background-position-x:-7392px}}
+@media(prefers-reduced-motion:reduce){.companion{animation:none}}
+.done .companion{background-position-y:-124px}
+small{letter-spacing:2px;font:bold 11px monospace;color:#75f0d5}
+small:before{content:'';display:inline-block;height:6px;width:6px;margin:0 25px 1px 0;background:#75f0d5;box-shadow:9px 0 #465073,18px 0 #465073}
+.done small:before{box-shadow:9px 0 #75f0d5,18px 0 #75f0d5}
+article p{font-size:14px;font-weight:650;color:#b0bddb;max-width:calc(100% - 150px);overflow-wrap:anywhere}
+.primary{display:block;width:100%;min-height:52px;border-radius:14px;background:#75f0d5;color:#03132b;font-size:17px;margin-top:43px;box-shadow:0 4px #368f8b}
+.done .primary{background:#303757;color:#e6faff;box-shadow:0 4px #1d2542}
+#settings .flex{margin:20px 0 10px;min-height:44px}
+section{background:white;border:1px solid #ece4df;border-radius:21px;padding:0 16px}
+#devices{margin-top:14px}
+label,.device{min-height:60px;gap:6px;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+label+label,.device+.device{border-top:1px solid #f1ebe7}
+select{flex:1;min-width:0;appearance:none;text-align:right;font-weight:550;color:#655962;padding:16px 0;text-overflow:ellipsis}
+label:after{content:'›';font:22px Arial;color:#997f87}
+footer{font-size:13px;color:#786c71;margin:18px 0}
+dialog{border:0;background:#fcf9f4;color:inherit;border-radius:28px 28px 0 0;width:100%;max-width:460px;max-height:var(--visible-height,100dvh);margin:auto auto var(--keyboard,0px);padding:24px 22px max(28px,env(safe-area-inset-bottom))}
+dialog::backdrop{background:#20111e66}
+dialog p{color:#6e5f65;font-size:15px;margin:12px 0 22px}
+#close{border-radius:50%;width:44px;background:#eee7e5;font:24px Arial}
+.digits{display:grid;grid-template-columns:repeat(6,1fr);position:relative;gap:7px}
+.digits span{display:grid;place-items:center;height:58px;background:white;border:1px solid #d6c6c6;border-radius:13px;font:bold 26px "Sugar Rounded Text"}
+.digits .active{border:2px solid #932f61}
+input{position:absolute;inset:0;width:100%;opacity:0}
+.digits+button{margin-top:23px;background:#572b42;color:white;box-shadow:none;border-radius:30px}
+button:disabled{opacity:.5;cursor:wait}
+aside{background:#e3f2e8;color:#205a42;border-radius:16px;padding:15px;margin-bottom:16px;font-size:14px;overflow-wrap:anywhere}
+aside.error{color:#84324d;background:#ffe4e7}
+@media(max-width:369px){
+ main{padding:0 14px}article{padding:26px 12px 18px}h2{font-size:26px}article p{font-size:12px}
+ .companion{right:4px;top:17px}article .primary{margin-top:51px}label{font-size:14px}section{padding:0 12px}
+}

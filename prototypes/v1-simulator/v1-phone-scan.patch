@@ -1,0 +1,68 @@
+--- a/esp-soc/src/wifi.rs
++++ b/esp-soc/src/wifi.rs
+@@ -629,6 +629,8 @@
+     /// guest is the access point and the station its client; beside the access points, the guest
+     /// is both (AP+STA), its station joined to them and its access point to this
+     sta: Option<sta::VirtualSta>,
++    /// Last beacon actually transmitted by the firmware's own SoftAP.
++    guest_hotspot: Option<GuestHotspot>,
+     /// the NAT behind the virtual station (`set_nat` with a station attached): `--hostfwd` to the
+     /// guest's own access point, from the station's lease
+     sta_nat: Option<crate::nat::Nat>,
+@@ -644,6 +646,34 @@
+     /// equal to `net.is_some() || sta_nat.is_some()` wherever either is set (`attach`, `set_nat`,
+     /// `surviving_reboot`)
+     netted: bool,
++}
++
++struct GuestHotspot {
++    ssid: [u8; 32],
++    len: usize,
++    secured: bool,
++    seen_us: u64,
++}
++
++impl GuestHotspot {
++    fn from_beacon(frame: &[u8], now_us: u64) -> Option<Self> {
++        // Management header + beacon fixed fields, followed by IEs and a four-byte FCS.
++        // Only accept infrastructure AP beacons with a visible SSID.
++        let mut elements = frame.get(36..frame.len().checked_sub(4)?)?;
++        if frame[0] != 0x80 || frame[34] & 0x01 == 0 { return None; }
++        while let [id, len, rest @ ..] = elements {
++            let len = usize::from(*len);
++            let data = rest.get(..len)?;
++            if *id == 0 {
++                if !(1..=32).contains(&len) || data.iter().all(|&byte| byte == 0) { return None; }
++                let mut ssid = [0; 32];
++                ssid[..len].copy_from_slice(data);
++                return Some(Self { ssid, len, secured: frame[34] & 0x10 != 0, seen_us: now_us });
++            }
++            elements = &rest[len..];
++        }
++        None
++    }
+ }
+ 
+ /// A receive descriptor's `has_data` bit (word 0 bit 30), the same on the S3, C3 and C6 MACs: the
+@@ -867,11 +897,21 @@
+         Some(left_out)
+     }
+ 
++    /// The guest can expose one SoftAP. Drop it from scans after its beacons stop.
++    pub fn guest_hotspot(&self, now_us: u64) -> Option<(&[u8], bool)> {
++        let beacon = self.guest_hotspot.as_ref()?;
++        (now_us.saturating_sub(beacon.seen_us) < 3_072_000)
++            .then_some((&beacon.ssid[..beacon.len], beacon.secured))
++    }
++
+     /// The station sent `frame` at `now_us`: the access point hears it, and what it passes on as
+     /// data goes to the network or the relay. A frame from the guest's own access point goes to
+     /// the virtual station instead (`for_station`).
+     pub fn station_tx(&mut self, frame: &[u8], now_us: u64) {
+         self.tx_frames += 1;
++        if let Some(beacon) = GuestHotspot::from_beacon(frame, now_us) {
++            self.guest_hotspot = Some(beacon);
++        }
+         if self.for_station(frame) {
+             let Some(eth) = self.sta.as_mut().and_then(|s| s.on_ap_tx(frame, now_us)) else { return };
+             if !self.sta_relayed() {

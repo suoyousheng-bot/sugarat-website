@@ -116,7 +116,7 @@ export function makeAccountHandler(send = fetch) {
         return Response.json({ status: 'signed-out', account: null }, { headers });
       }
       if (input.action !== 'start') throw new PlatformError('Unsupported account action.');
-      if (input.returnTo !== undefined && !['/#/play/mine', '/#/play/mine?upload=1'].includes(input.returnTo)) throw new PlatformError('Invalid sign-in return page.');
+      if (input.returnTo !== undefined && !['/#/play/mine', '/#/play/mine?upload=1', '/#/pair'].includes(input.returnTo)) throw new PlatformError('Invalid sign-in return page.');
       const configuration = await platformData(await upstream('/api-core/auth/oauth/config'));
       const authOrigin = new URL(configuration.auth_server_view_url).origin;
       if (new URL(authOrigin).protocol !== 'https:') throw new PlatformError('Invalid authorization configuration.', 502);

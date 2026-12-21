@@ -47,7 +47,7 @@
     collection: 'Collection', lookbook: 'Lookbook', product: 'The collection', bag: 'Your bag',
     account: 'Account & orders', checkout: 'Checkout', order: 'Your order', preorder: 'Preorder request', about: 'About',
     craft: 'Craft archive', making: 'How we make', button: 'The Button', studio: 'Screen Studio',
-    community: 'Community', 'agent-link': 'Agent Link', tidb: 'Sugar At × TiDB', wish: 'Make a Wish',
+    pair: 'SayCraft', community: 'Community', 'agent-link': 'Agent Link', tidb: 'Sugar At × TiDB', wish: 'Make a Wish',
     contact: 'Contact the studio', waitlist: 'Launch list', faq: 'Questions & answers', privacy: 'Privacy'
   };
   const wardrobeCategories = ['Shells', 'Corsages', 'Chokers', 'Necklaces', 'Belts', 'Ties', 'Charms', 'Hair'];
@@ -68,7 +68,7 @@
     ['Button size and fit', 'Button dimensions and profile.', 'shop?section=fit', 'fit guide|real size|life size|paper pattern|try the fit|fitting sheet|printable fit|size guide'],
     ['Collaborate', 'Find a way to work with the studio as a designer, creator or brand.', 'collaborate', 'collaboration|partnership|work with us'],
     ['Design your own corsage', 'Describe a piece for the studio to sew around your Button.', '/digital-corsage/?edition=bespoke#customize', 'custom shell|made to order|build your sugar|customize a shell|configure'],
-    ['Team editions', 'Request a quote for 100 or more Buttons with your team or event artwork.', 'corporate', 'corporate editions|team brief|team badges|bulk|bulk order|company order|event badges|conference|b2b|100'],
+    ['Custom Orders', 'Choose your Button colors and quantities and request a quote. Logo engraving is available from 100 sets.', 'corporate', 'corporate editions|team brief|team badges|bulk|bulk order|company order|event badges|conference|b2b|100'],
     ['Brand collaborations', 'Send an idea for an artist, brand or community edition.', 'collaborate/brand', 'brand brief|co-brand|brand partnership|brand inquiry'],
     ['Designer applications', 'Share your materials and wearable design with the studio.', 'collaborate/designer', 'designer|portfolio|design a shell'],
     ['Creator applications', 'Propose a styling story, video or Sugar Bit.', 'collaborate/creator', 'creator|content creator|apply as a creator'],
@@ -137,6 +137,12 @@
   function renderPage(page, id, query) {
     if (Object.hasOwn(modules, page)) return modules[page].render(page, id, query);
     switch (page) {
+      case 'pair':
+        import('/assets/saycraft/pair.js').catch(() => {
+          const root = main.querySelector('saycraft-pair');
+          if (root) root.textContent = 'Could not load SayCraft. Please reload.';
+        });
+        return '<saycraft-pair>Loading SayCraft…</saycraft-pair>';
       case 'darkroom': return window.SugarDarkroom.render(query);
       case 'print-room': return window.SugarPrintRoom.render();
       case 'press': return window.SugarPressRoom.render();

@@ -35,7 +35,7 @@
         <p class="ho-description">The Heart is the electronic core you move between Shells. Explore the first-generation reference design, from the screen to the fastening.</p>
         <div class="ho-resources">
           <a href="${imageRoot}button-reference-guide.pdf">Read the technical guide <span>PDF</span></a>
-          <a href="https://github.com/suoyousheng-bot/sugarat-hardware-kit">Explore the hardware kit <span>GitHub</span></a>
+          <a href="https://github.com/deotamade/sugarat-hardware-kit">Explore the hardware kit <span>GitHub</span></a>
         </div>
       </div>
       <figure class="ho-plate">

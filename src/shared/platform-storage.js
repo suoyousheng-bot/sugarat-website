@@ -5,3 +5,13 @@ export function trustedPlatformStorage(url) {
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
   return hosts.has(url.hostname) || url.hostname === 's3.us-east-2.amazonaws.com' && url.pathname.startsWith('/draft-user/') && url.pathname.length > '/draft-user/'.length;
 }
+
+/** Public catalog covers only. Signed links and other platform files stay on the direct path. */
+export function publicPlatformCover(url) {
+  if (!trustedPlatformStorage(url) || url.search || url.hash) return false;
+  const path = url.hostname === 's3.us-east-2.amazonaws.com' ? url.pathname.slice('/draft-user'.length) : url.pathname;
+  return path.startsWith('/bot/products/covers/') && !/%(?:25|2f|5c)/iu.test(path)
+    && /\.(?:jpe?g|png|webp|gif|avif)$/iu.test(path);
+}
+
+export const maxPlatformCoverBytes = 4 * 1024 * 1024;

@@ -109,6 +109,35 @@ test('visitors can read public plays and file tickets, while private operations 
   assert.equal(calls.length, 5);
 });
 
+test('the same-origin cover endpoint only serves bounded public catalog images', async () => {
+  const cover = 'https://draft-user.s3.us-east-2.amazonaws.com/bot/products/covers/fixture.jpg';
+  const image = new Uint8Array([255, 216, 255, 217]);
+  const calls = [];
+  let reply = () => new Response(image, { headers: { 'Content-Type': 'image/jpeg' } });
+  const handle = makeCommunityHandler(async (url, options) => {
+    calls.push(url);
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.credentials, 'omit');
+    return reply();
+  });
+  const run = (url, method = 'GET') => handle(new Request(origin + '/api/sugarat-community-cover?' + new URLSearchParams({ url }), { method }), env);
+  const response = await run(cover);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Content-Type'), 'image/jpeg');
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), image);
+  for (const url of [cover + '?signature=private', cover.replace('/covers/', '/firmware/'),
+    cover.replace('/fixture.jpg', '/nested%2ffile.jpg'), cover.replace('draft-user.s3.us-east-2.amazonaws.com', 'example.com'),
+    'http://127.0.0.1/bot/products/covers/private.jpg']) {
+    assert.equal((await run(url)).status, 400);
+  }
+  assert.equal((await run(cover, 'POST')).status, 405);
+  assert.deepEqual(calls, [cover]);
+  reply = () => new Response('html content', { headers: { 'Content-Type': 'text/html' } });
+  assert.equal((await run(cover)).status, 502);
+  reply = () => new Response(new Uint8Array(4 * 1024 * 1024 + 1), { headers: { 'Content-Type': 'image/jpeg' } });
+  assert.equal((await run(cover)).status, 502);
+});
+
 test('an expired website session falls back to anonymous public reads but never to private reads', async () => {
   const value = await seal(env, 'session', { origin, token: 'expired-fixture-token', account: 'fixture-account' }, 60);
   const identity = [], handle = makeCommunityHandler(async (url, init) => {
@@ -181,7 +210,7 @@ test('gateway accepts the exact observed R2 signature endpoint without altering 
 });
 
 test('same-tab authorization returns to the allowlisted personal page after committing its session', async () => {
-  for (const returnTo of ['/#/play/mine', '/#/play/mine?upload=1']) {
+  for (const returnTo of ['/#/play/mine', '/#/play/mine?upload=1', '/#/pair']) {
     const f = fixture(), start = await f.handle(request('', { action: 'start', returnTo }), env);
     assert.equal(start.status, 200);
     const success = await f.handle(request('/callback?code=fixture-code&state=fixture-state', null, cookie(start)), env);
@@ -206,7 +235,14 @@ test('a personal draft saves without firmware or complete publishing fields but 
   const save = body => handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + value }, body: JSON.stringify({ method: 'POST', action: 'save-product', body }) }), env);
   const draft = { saveDraft: true, name: 'New idea', description: '', category_id: 1, extra_info: { play: { content: '', requirements: '', testing: '', license: '', tags: [] } } };
   assert.equal((await save(draft)).status, 200);
-  assert.equal(calls.filter(c => c.url.endsWith('/api/products')).length, 1);
+  const creatorLinks = [{ platform: 'douyin', url: '   ' }, { platform: 'instagram', url: 'https://github.com/maker' }, { platform: '', url: '@maker' }];
+  assert.equal((await save({ ...draft, extra_info: { play: { ...draft.extra_info.play, creator_links: creatorLinks } } })).status, 200);
+  const setCompanion = companion_url => save({ ...draft, extra_info: { play: { ...draft.extra_info.play, companion_url } } });
+  assert.equal((await setCompanion('https://games.example/christmas')).status, 200);
+  assert.equal((await setCompanion('http://games.example/christmas')).status, 400);
+  const saved = calls.filter(c => c.url.endsWith('/api/products')).map(c => JSON.parse(c.init.body));
+  assert.equal(saved.pop().extra_info.play.companion_url, 'https://games.example/christmas');
+  assert.deepEqual(saved.map(product => product.extra_info.play.creator_links), [[], [creatorLinks[1], { platform: 'website', url: '@maker' }]]);
   assert.equal((await save({ ...draft, saveDraft: false })).status, 400);
   assert.equal((await save({ ...draft, name: '' })).status, 400);
   assert.equal((await save({ ...draft, category_id: 0 })).status, 400);
@@ -214,12 +250,14 @@ test('a personal draft saves without firmware or complete publishing fields but 
   assert.equal((await save({ ...draft, extra_info: { play: { ...draft.extra_info.play, category: { kind: 'preset', id: 'games' } } } })).status, 400);
 });
 
-test('creator links match the desktop field values and validation', async () => {
+test('creator links accept text and skip empty rows', async () => {
   const { checkedCreatorLinks } = await import('../src/shared/personal-play-fields.js');
-  assert.deepEqual(checkedCreatorLinks([{ platform: 'youtube', url: '@maker' }]), [{ platform: 'youtube', url: 'https://youtube.com/@maker' }]);
-  assert.deepEqual(checkedCreatorLinks([{ platform: 'github', url: 'github.com/maker' }]), [{ platform: 'github', url: 'https://github.com/maker' }]);
-  for (const row of [{ platform: 'github', url: 'https://evil.test/maker' }, { platform: 'github', url: 'https://github.com' }, { platform: 'website', url: 'http://example.com' }, { platform: 'website', url: 'https://name:secret@example.com' }]) assert.throws(() => checkedCreatorLinks([row]));
-  assert.throws(() => checkedCreatorLinks([{ platform: 'website', url: 'https://example.com' }, { platform: 'website', url: 'https://other.example.com' }]));
+  assert.deepEqual(checkedCreatorLinks([{ platform: '', url: '' }, { platform: 'github', url: '  ' }]), []);
+  assert.deepEqual(checkedCreatorLinks([{ platform: 'douyin', url: ' 抖音号 maker ' }, { platform: 'douyin', url: 'https://githu' }, { url: 'github.com/maker' }]), [
+    { platform: 'douyin', url: '抖音号 maker' }, { platform: 'douyin', url: 'https://githu' }, { platform: 'website', url: 'github.com/maker' },
+  ]);
+  assert.throws(() => checkedCreatorLinks([{ platform: 'github', url: 'x'.repeat(501) }]));
+  assert.throws(() => checkedCreatorLinks(Array(4).fill({ url: '@maker' })));
 });
 test('firmware registration carries the reviewed creator links with desktop OTA fields', async () => {
   const grant = await seal(env, 'session', { origin, token: 'fixture-token', account: 'fixture-account' }, 60);
@@ -229,10 +267,10 @@ test('firmware registration carries the reviewed creator links with desktop OTA 
     if (url.includes('/api/firmware/list?')) return reply({ items: [], total: 0 });
     return reply({ id: 9, review_status: 'pending' });
   });
-  const links = [{ platform: 'github', url: 'https://github.com/maker' }];
-  const result = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + grant }, body: JSON.stringify({ method: 'POST', action: 'create-firmware', body: { receipt, version: '1.2.3', project: 'APP', md5: 'a'.repeat(32), sha256: 'b'.repeat(64), changelog: 'New version', isPublic: true, creatorLinks: links } }) }), env);
+  const links = [{ platform: 'douyin', url: '抖音号 maker' }, { platform: 'instagram', url: 'https://github.com/maker' }];
+  const result = await handle(new Request(origin + '/api/sugarat-community', { method: 'POST', headers: { Origin: origin, 'X-Sugarat-Account': 'fixture-account', Cookie: '__Host-sugarat_session=' + grant }, body: JSON.stringify({ method: 'POST', action: 'create-firmware', body: { receipt, version: '1.2.3', project: 'APP', md5: 'a'.repeat(32), sha256: 'b'.repeat(64), changelog: 'New version', isPublic: true, creatorLinks: links, companionUrl: 'https://games.example/christmas' } }) }), env);
   assert.equal(result.status, 200);
-  assert.deepEqual(JSON.parse(calls.find(call => call.url.endsWith('/api/firmware/create')).init.body), { product_id: 7, version: '1.2.3', version_code: 10203, firmware_type: 'ota', flash_address: '0x10000', file_name: 'app.bin', file_size: 352, file_md5: 'a'.repeat(32), s3_key: 'fixture/app.bin', s3_source: 'r2', changelog: 'New version', is_forced: false, min_support_version: null, is_public: true, extra_info: { sha256: 'b'.repeat(64), app_project: 'APP', creator_links: links } });
+  assert.deepEqual(JSON.parse(calls.find(call => call.url.endsWith('/api/firmware/create')).init.body), { product_id: 7, version: '1.2.3', version_code: 10203, firmware_type: 'ota', flash_address: '0x10000', file_name: 'app.bin', file_size: 352, file_md5: 'a'.repeat(32), s3_key: 'fixture/app.bin', s3_source: 'r2', changelog: 'New version', is_forced: false, min_support_version: null, is_public: true, extra_info: { sha256: 'b'.repeat(64), app_project: 'APP', companion_url: 'https://games.example/christmas', creator_links: links } });
 });
 
 test('registration refuses a rejected duplicate on a later page without creating another version', async () => {

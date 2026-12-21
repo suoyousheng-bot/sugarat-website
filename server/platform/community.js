@@ -1,5 +1,6 @@
-import { trustedPlatformStorage } from '../../src/shared/platform-storage.js';
-import { checkedCreatorLinks, versionCodeInUse, duplicateVersionMessage } from '../../src/shared/personal-play-fields.js';
+import { saycraft } from './saycraft.js';
+import { maxPlatformCoverBytes, publicPlatformCover, trustedPlatformStorage } from '../../src/shared/platform-storage.js';
+import { checkedCreatorLinks, checkedCompanionUrl, versionCodeInUse, duplicateVersionMessage } from '../../src/shared/personal-play-fields.js';
 import { BOT, PlatformError, json, session, requireSameOrigin, boundedJson, platformData, seal, unseal } from './account.js';
 const id = value => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 const string = (value, max, required = false) => { if (typeof value !== 'string' || value.length > max || required && !value.trim()) throw new PlatformError('Please check the required fields and text limits.'); return value.trim(); };
@@ -9,9 +10,45 @@ export function storageUrl(value) {
   if (!trustedPlatformStorage(url)) throw new PlatformError(`Unrecognized platform storage service (${url.protocol}//${url.hostname}${url.port ? ':' + url.port : ''}).`, 502);
   return url.href;
 }
+
+async function readPublicCover(request, url, send) {
+  if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+  const address = url.searchParams.get('url') || '';
+  let target;
+  try { target = new URL(address); } catch { return new Response(null, { status: 400 }); }
+  if (address.length > 2048 || !publicPlatformCover(target)) return new Response(null, { status: 400 });
+  let reader;
+  try {
+    const image = await send(target.href, { redirect: 'error', credentials: 'omit',
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(7000)]) });
+    const type = image.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+    reader = image.body?.getReader();
+    if (!image.ok || !reader || !/^image\/(?:jpeg|png|webp|gif|avif)$/u.test(type ?? '')
+        || Number(image.headers.get('Content-Length')) > maxPlatformCoverBytes) throw new Error('Invalid cover response');
+    const chunks = [];
+    let length = 0;
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      length += part.value.byteLength;
+      if (length > maxPlatformCoverBytes) throw new Error('Cover is too large');
+      chunks.push(part.value);
+    }
+    if (!length) throw new Error('Empty cover');
+    return new Response(new Blob(chunks, { type }), { headers: {
+      'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin',
+    } });
+  } catch {
+    await reader?.cancel().catch(() => {});
+    return new Response(null, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  }
+}
+
 export function makeCommunityHandler(send = fetch) {
   return async (request, env) => {
-    if (new URL(request.url).pathname !== '/api/sugarat-community') return null;
+    const requestUrl = new URL(request.url);
+    if (requestUrl.pathname === '/api/sugarat-community-cover') return readPublicCover(request, requestUrl, send);
+    if (requestUrl.pathname !== '/api/sugarat-community') return null;
     try {
       if (request.method !== 'POST') throw new PlatformError('Method not allowed.', 405);
       requireSameOrigin(request, env);
@@ -55,15 +92,17 @@ export function makeCommunityHandler(send = fetch) {
         if (products) params.set('hardware_id', String(await hardware(read)));
         data = await read(url.pathname + url.search);
         if (url.pathname.endsWith('/download-url')) storageUrl(data.download_url);
+      } else if (['saycraft-view', 'saycraft-bind', 'saycraft-save'].includes(input.action)) {
+        data = await saycraft(call, input);
       } else if (input.action === 'save-product') {
         const body = input.body || {}, extra = body.extra_info?.play || {}, complete = body.saveDraft !== true;
-        let creatorLinks;
-        try { creatorLinks = checkedCreatorLinks(extra.creator_links); }
+        let creatorLinks, companionUrl;
+        try { creatorLinks = checkedCreatorLinks(extra.creator_links); companionUrl = checkedCompanionUrl(extra.companion_url); }
         catch (error) { throw new PlatformError(error.message); }
         if (extra.tags !== undefined && (!Array.isArray(extra.tags) || extra.tags.length > 5)) throw new PlatformError('Use up to 5 tags.');
         const product = { name: string(body.name, 100, true), description: string(body.description, 500, complete), category_id: Number(body.category_id), hardware_id: await hardware(), chip_type: 'esp32-s3',
           extra_info: { play: { content: string(extra.content, 20000, complete), requirements: string(extra.requirements, 2000, complete), testing: string(extra.testing, 2000, complete), license: string(extra.license, 20, complete),
-            tags: [...new Set((extra.tags || []).map(v => string(v, 20, true)))], source_url: extra.source_url ? string(extra.source_url, 500) : null, creator_links: creatorLinks, category: null } } };
+            tags: [...new Set((extra.tags || []).map(v => string(v, 20, true)))], source_url: extra.source_url ? string(extra.source_url, 500) : null, creator_links: creatorLinks, ...(extra.companion_url === undefined ? {} : { companion_url: companionUrl }), category: null } } };
         if (!id(product.category_id) || !(complete ? ['mit', 'apache', 'personal'] : ['', 'mit', 'apache', 'personal']).includes(product.extra_info.play.license)) throw new PlatformError('Choose a valid category and license.');
         if (extra.category != null) throw new PlatformError('Choose a category from the platform catalog.');
         const categories = await call('/api/product-categories/all');
@@ -97,8 +136,8 @@ export function makeCommunityHandler(send = fetch) {
         if (receipt?.account !== current.account || receipt.kind !== 'firmware') throw new PlatformError('Firmware upload expired. Upload it again.');
         const version = string(body.version, 40, true), match = /^(\d{1,4})\.(\d{1,2})\.(\d{1,2})(?:[-+][0-9A-Za-z.+-]*)?$/.exec(version);
         if (!match || !/^[a-f0-9]{32}$/.test(body.md5) || !/^[a-f0-9]{64}$/.test(body.sha256) || !/^[A-Za-z0-9_.-]{1,32}$/.test(body.project)) throw new PlatformError('Invalid firmware facts.');
-        let creatorLinks;
-        try { creatorLinks = checkedCreatorLinks(body.creatorLinks); } catch (error) { throw new PlatformError(error.message); }
+        let creatorLinks, companionUrl;
+        try { creatorLinks = checkedCreatorLinks(body.creatorLinks); companionUrl = checkedCompanionUrl(body.companionUrl); } catch (error) { throw new PlatformError(error.message); }
         if (body.project === 'SDGOODS_LAUNCHER') throw new PlatformError('The launcher is not a personal application.');
         const code = Number(match[1]) * 10000 + Number(match[2]) * 100 + Number(match[3]);
         let count = 0;
@@ -111,7 +150,7 @@ export function makeCommunityHandler(send = fetch) {
         }
         data = await call('/api/firmware/create', 'POST', { product_id: receipt.product_id, version, version_code: code, firmware_type: 'ota', flash_address: '0x10000', file_name: receipt.filename,
           file_size: receipt.file_size, file_md5: body.md5, s3_key: receipt.file_key, s3_source: receipt.s3_source, changelog: string(body.changelog, 2000, true), is_forced: false, min_support_version: null,
-          is_public: body.isPublic === true, extra_info: { sha256: body.sha256, app_project: body.project, ...(body.creatorLinks === undefined ? {} : { creator_links: creatorLinks }) } });
+          is_public: body.isPublic === true, extra_info: { sha256: body.sha256, app_project: body.project, ...(companionUrl ? { companion_url: companionUrl } : {}), ...(body.creatorLinks === undefined ? {} : { creator_links: creatorLinks }) } });
       } else if (input.action === 'request-public' && id(input.firmwareId)) data = await call(`/api/firmware/${input.firmwareId}`, 'PUT', { is_public: true });
       else if (input.action === 'delete-product' && id(input.productId)) data = await call(`/api/products/${input.productId}`, 'DELETE');
       else throw new PlatformError('Unsupported community operation.');

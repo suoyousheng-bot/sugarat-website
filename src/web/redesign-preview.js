@@ -2,7 +2,7 @@ import './redesign-preview.css';
 import './personal-plays.css';
 import { latestMacDownload } from './desktop-download.js';
 import { api, list, card, coverUrl, esc } from './community-client.js';
-import { createPlay, handlePlayCardClick, openPlay } from './community-ui.js';
+import { createPlay, developerToolsUrl, handlePlayCardClick, openPlay } from './community-ui.js';
 import { accountState, initPlatformAccount, onAccount } from './platform-account.js';
 import { highlightsMarkup, mountPlayHighlights } from './play-highlights.js';
 import { initGettingStarted } from './getting-started.js';
@@ -23,8 +23,6 @@ window.SugarDevice = {
 
 const playId = /^[1-9]\d*$/;
 const categories = '<button type="button" data-category="" aria-pressed="true">All</button>';
-const developerToolsUrl = '/#/community?section=ide-download';
-const openCreatePlay = () => createPlay({ developerToolsUrl });
 const collection = '<article class="hp hp-collection redesign-play"><header class="hp-dye-hero"><picture><source media="(max-width: 760px)" srcset="/assets/foldout/original-letter.webp"><img src="/assets/foldout/letter-wide.webp" width="1426" height="800" alt=""></picture><div class="hp-dye-copy"><img class="hp-dye-mark" src="/assets/heart-home/sugarbit.svg" width="140" height="34" alt="Sugar Bit"><h1>Touch &amp; play.</h1><p>Games, music and tiny companions for your Button.</p><div class="hp-dye-actions"><button class="hp-start" type="button" data-show-chart>Explore the chart</button><button class="hp-inline" type="button" data-browse>Browse Sugar Bits</button><a class="hp-inline" href="#/play?section=wolf" data-meet-wolf>Meet Black Wolf</a><a class="hp-start hp-my-plays" href="#/play/mine">My Plays</a></div></div></header>' + highlightsMarkup + '<section class="hp-index hp-wrap" aria-labelledby="hp-library-title"><div class="hp-index-heading"><h2 id="hp-library-title" tabindex="-1">The collection</h2><div class="redesign-play-layout" role="group" aria-label="Collection layout"><button type="button" data-play-layout="covers" aria-pressed="true">Covers</button><button type="button" data-play-layout="list" aria-pressed="false">List</button></div></div><div class="hp-toolbar"><div class="hp-chips" role="group" aria-label="Play categories">' + categories + '</div><label class="hp-search"><span class="sr-only">Search published plays</span><input type="search" placeholder="Search published plays"></label></div><p data-results role="status">Loading published plays…</p><div class="hb-gallery" data-gallery hidden><div class="hb-viewport" data-bubble-viewport role="group" aria-label="Published play covers"><div class="hb-board"></div></div><div class="hb-caption"><div class="hb-credit" aria-live="polite"><h3 data-bubble-name></h3><p data-bubble-line></p></div><div class="hb-zoom" role="group" aria-label="Collection zoom"><button type="button" data-bubble-zoom="-1" aria-label="Zoom out">−</button><output class="sr-only" data-bubble-percent>100%</output><button type="button" data-bubble-zoom="1" aria-label="Zoom in">+</button></div></div></div><div class="redesign-play-links" data-play-links></div><div class="live-community-grid" data-play-list aria-label="Published plays" hidden></div><div class="redesign-play-pagination"><button class="hp-inline" type="button" data-retry hidden>Try again</button><button class="hp-inline" type="button" data-more hidden>More plays</button></div></section><div class="hp-maker-link hp-wrap"><div><h2>Make a Sugar Bit.</h2><p>Publish your own play to the Sugarat community.</p></div><button class="hp-start" type="button" data-create>Create a play</button></div></article>';
 
 let dispose;
@@ -35,7 +33,7 @@ window.HeartPlay = {
   screenPreview: () => '',
   watchSaved: () => {},
   render: (page, id) => id === 'mine' ? personalMarkup() : collection,
-  init(main, page, id) {
+  init(main, page, id, query, restoringPosition) {
     dispose?.();
     pendingDetail = null;
     if (id === 'mine') { dispose = mountPersonalPlays(main.querySelector('[data-personal-plays]')); return; }
@@ -54,7 +52,38 @@ window.HeartPlay = {
     const lifetime = new AbortController();
     mountPlayHighlights(root, { signal: lifetime.signal, openPlay });
     let request, timer, category = '', next = 1, items = [];
-    let layout = 'covers', hasCovers = false;
+    const codes = !id && new URLSearchParams(query).get('section') === 'codes';
+    let layout = codes ? 'list' : 'covers', hasCovers = false;
+    if (codes) {
+      root.classList.add('play-codes');
+      if (!restoringPosition) {
+        // The chart, category chips and web fonts above the results load independently.
+        const align = () => {
+          if (root.isConnected) status.scrollIntoView({ block: 'start', behavior: 'instant' });
+        };
+        const observer = new ResizeObserver(align);
+        observer.observe(root);
+        observer.observe(filters);
+        const stop = () => observer.disconnect();
+        for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown']) {
+          window.addEventListener(type, stop, { passive: true, once: true, signal: lifetime.signal });
+        }
+        lifetime.signal.addEventListener('abort', stop, { once: true });
+        queueMicrotask(align);
+      }
+    }
+    let retryAppend = false;
+    const loadMore = () => {
+      if (!more.hidden) void load(true);
+    };
+    const pagination = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+      if (layout === 'list' && entries.some(entry => entry.isIntersecting)) loadMore();
+    }, { rootMargin: '0px 0px 240px 0px' }) : null;
+
+    function updatePagination() {
+      pagination?.disconnect();
+      if (layout === 'list' && !more.hidden) pagination?.observe(more);
+    }
 
     function updateLayout() {
       for (const button of layoutButtons) {
@@ -63,6 +92,7 @@ window.HeartPlay = {
       galleryRoot.hidden = layout !== 'covers' || !hasCovers;
       links.hidden = layout !== 'covers';
       listRoot.hidden = layout !== 'list' || !items.length;
+      updatePagination();
     }
 
     layouts.addEventListener('click', event => {
@@ -72,16 +102,20 @@ window.HeartPlay = {
       updateLayout();
     });
     listRoot.addEventListener('click', handlePlayCardClick);
-    const refresh = () => void load();
+    const refresh = () => {
+      clearTimeout(timer);
+      void load();
+    };
     const unsubscribe = onAccount(refresh);
     dispose = () => {
       clearTimeout(timer);
       request?.abort();
+      pagination?.disconnect();
       lifetime.abort();
       unsubscribe();
       gallery.destroy();
     };
-    function renderItems() {
+    function renderItems(appended) {
       const covers = items.filter(coverUrl);
       hasCovers = covers.length > 0;
       gallery.show(covers.map(play => ({
@@ -89,7 +123,8 @@ window.HeartPlay = {
         href: '#/play/' + play.id, color: '#d8e8e6', downloadCode: play.downloadCode,
       })));
       links.innerHTML = items.filter(play => !coverUrl(play)).map(play => '<a href="#/play/' + play.id + '"><strong>' + esc(play.title) + '</strong><span>' + esc(play.category.name) + ' · ' + esc(play.author.nickname) + ' · v' + esc(play.latestVersion.version) + '</span></a>').join('');
-      listRoot.innerHTML = items.map(play => card(play, true)).join('');
+      if (appended) listRoot.insertAdjacentHTML('beforeend', appended.map(play => card(play, true)).join(''));
+      else listRoot.replaceChildren();
       updateLayout();
     }
     async function load(append = false) {
@@ -97,20 +132,31 @@ window.HeartPlay = {
       request = new AbortController();
       const { signal } = request;
       const requestedPage = append ? next : 1;
-      if (!append) { items = []; renderItems(); }
       more.hidden = retry.hidden = true;
+      pagination?.disconnect();
+      if (!append) { items = []; renderItems(); }
       status.textContent = 'Loading published plays…';
       try {
         const result = await list({ page: String(requestedPage), pageSize: '24', categoryId: category, q: search.value.trim() }, signal);
         if (signal.aborted) return;
-        items = [...new Map([...items, ...result.items.filter(play => play.latestVersion)].map(play => [play.id, play])).values()];
-        renderItems();
+        const known = new Set(items.map(play => play.id));
+        const appended = [];
+        for (const play of result.items) {
+          if (!play.latestVersion || known.has(play.id)) continue;
+          known.add(play.id);
+          appended.push(play);
+        }
+        items.push(...appended);
         next = result.page + 1;
         more.hidden = !result.hasMore;
-        status.textContent = items.length ? items.length + ' published plays shown' : 'No published plays match this view.';
+        renderItems(appended);
+        if (!items.length) status.textContent = 'No published plays match this view.';
+        else if (codes) status.textContent = 'Enter the 6-digit code on your device to download the play.';
+        else status.textContent = items.length + ' published plays shown';
       } catch {
         if (signal.aborted) return;
-        status.textContent = 'The community could not be loaded.';
+        status.textContent = append ? 'More plays could not be loaded.' : 'The community could not be loaded.';
+        retryAppend = append;
         retry.hidden = false;
       }
     }
@@ -125,10 +171,16 @@ window.HeartPlay = {
       filters.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button === option)));
       refresh();
     };
-    search.oninput = () => { clearTimeout(timer); timer = setTimeout(refresh, 250); };
-    retry.onclick = refresh;
-    more.onclick = () => void load(true);
-    root.querySelector('[data-create]').onclick = openCreatePlay;
+    search.oninput = () => {
+      clearTimeout(timer);
+      request?.abort();
+      more.hidden = retry.hidden = true;
+      pagination?.disconnect();
+      timer = setTimeout(refresh, 250);
+    };
+    retry.onclick = () => void load(retryAppend);
+    more.onclick = loadMore;
+    root.querySelector('[data-create]').onclick = () => createPlay();
     root.querySelector('[data-meet-wolf]').onclick = event => {
       event.preventDefault();
       history.replaceState(history.state, '', '#/play?section=wolf');
@@ -157,7 +209,7 @@ window.addEventListener('bineu:route', event => {
   if (event.detail.page === 'play' && pendingDetail) {
     const id = pendingDetail;
     pendingDetail = null;
-    if (id === 'create') openCreatePlay();
+    if (id === 'create') createPlay();
     else void openPlay(id);
   }
   if (event.detail.page === 'account') {
