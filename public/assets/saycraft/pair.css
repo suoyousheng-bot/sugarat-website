@@ -48,3 +48,17 @@ aside.error{color:#84324d;background:#ffe4e7}
  main{padding:0 14px}article{padding:26px 12px 18px}h2{font-size:26px}article p{font-size:12px}
  .companion{right:4px;top:17px}article .primary{margin-top:51px}label{font-size:14px}section{padding:0 12px}
 }
+
+.device{padding:11px 0;gap:12px}
+.device span{display:block;font-size:13px;color:#786c71;font-weight:550}
+.device span.online{color:#237055}
+.device span:before{content:'';display:inline-block;background:currentColor;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.device button{flex:none;color:#97334b;font-size:14px}
+#target{display:block;margin-top:18px;overflow-wrap:anywhere}
+.actions{display:flex;gap:10px}
+.actions button{flex:1;background:#eee7e5;border-radius:14px;min-height:50px}
+#confirm{background:#963348;color:white}
+#success{background:#10152b;color:#e6faff;text-align:center}
+#success .companion{position:static;margin:4px auto 18px;background-position-y:-124px}
+#success p{color:#b0bddb;max-width:31ch;margin:10px auto}
+#success .primary{margin-top:24px}

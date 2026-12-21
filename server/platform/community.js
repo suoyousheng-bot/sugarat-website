@@ -92,7 +92,7 @@ export function makeCommunityHandler(send = fetch) {
         if (products) params.set('hardware_id', String(await hardware(read)));
         data = await read(url.pathname + url.search);
         if (url.pathname.endsWith('/download-url')) storageUrl(data.download_url);
-      } else if (['saycraft-view', 'saycraft-bind', 'saycraft-save'].includes(input.action)) {
+      } else if (['saycraft-view', 'saycraft-bind', 'saycraft-save', 'saycraft-unpair'].includes(input.action)) {
         data = await saycraft(call, input);
       } else if (input.action === 'save-product') {
         const body = input.body || {}, extra = body.extra_info?.play || {}, complete = body.saveDraft !== true;

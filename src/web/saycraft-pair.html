@@ -32,3 +32,15 @@
     <button class="primary" disabled data-zh="确认绑定">Pair device</button>
   </form>
 </dialog>
+<dialog id="remove" aria-labelledby="remove-title">
+  <h3 id="remove-title" data-zh="解除设备绑定？">Unpair device?</h3>
+  <strong id="target"></strong>
+  <p data-zh="将从你的账号注销这台设备。SayCraft 智能体会保留。请保持徽章联网，重新绑定时需要新的配对码。">This removes the badge from your account and keeps SayCraft. Keep the badge online to receive a new pairing code.</p>
+  <div class="actions"><button id="cancel" autofocus data-zh="取消">Cancel</button><button id="confirm" data-zh="确认解绑">Unpair device</button></div>
+</dialog>
+<dialog id="success" aria-labelledby="success-title">
+  <div class="companion" aria-hidden="true"></div>
+  <h2 id="success-title" data-zh="绑定成功">Device paired!</h2>
+  <p data-zh="等徽章连接到 SayCraft，就可以开始聊天造物了。">Once your badge connects to SayCraft, you can start chatting.</p>
+  <button class="primary" id="done" data-zh="完成">Done</button>
+</dialog>

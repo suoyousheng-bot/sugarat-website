@@ -35,18 +35,43 @@ function mount(root, signal) {
       : !signedIn ? t('Sign in to pair', '登录后绑定') : count ? t(count + (count === 1 ? ' device paired' : ' devices paired'), '已绑定 ' + count + ' 台设备')
       : t('No devices paired', '尚未绑定设备');
     add.textContent = failed ? t('Reload', '重新加载') : !signedIn ? t('Sign in to Sugarat', '登录 Sugarat')
-      : count && $('#devices').hidden ? t('View paired devices', '查看已绑定设备') : t('+ Add device', '＋ 添加设备');
+      : t('+ Add device', '＋ 添加设备');
     add.disabled = save.disabled = busy;
     $('#settings').hidden = !view;
     for (const field of fields) $('#' + field).disabled = busy;
+    $('#devices').hidden = !count;
     $('#devices').replaceChildren(...(view?.devices || []).map(device => {
       const row = document.createElement('div');
       row.className = 'device';
       const status = document.createElement('span');
       status.textContent = device.online ? t('Online', '在线') : t('Offline', '离线');
-      row.append(device.name, status);
+      const info = document.createElement('div');
+      status.className = device.online ? 'online' : '';
+      info.append(device.name, status);
+      const remove = document.createElement('button');
+      remove.textContent = t('Unpair', '解除绑定');
+      remove.disabled = busy || !Number.isSafeInteger(device.id);
+      remove.onclick = () => confirmRemoval(device);
+      row.append(info, remove);
       return row;
     }));
+  }
+  function confirmRemoval(device) {
+    const sheet = $('#remove');
+    $('#target').textContent = device.name;
+    $('#cancel').onclick = () => sheet.close();
+    sheet.onclick = event => { if (event.target === sheet) sheet.close(); };
+    $('#confirm').onclick = () => {
+      sheet.close();
+      run(async () => {
+        await writeBot('saycraft-unpair', { agentId: view.agentId, deviceId: device.id, name: device.name, confirm: true });
+        await load();
+        if (!view || view.devices.some(d => d.id === device.id)) throw new Error(t('Removal not yet confirmed.', '尚未确认设备已移除。'));
+        message(t('Device removed. Keep your badge online and wait for a new pairing code.', '设备已移除。请保持徽章联网，等待新的配对码。'));
+        if (root.host.isConnected) window.scrollTo(0, 0);
+      });
+    };
+    sheet.showModal();
   }
   function translate() {
     root.host.lang = zh ? 'zh' : 'en';
@@ -72,7 +97,7 @@ function mount(root, signal) {
     const state = await refreshAccount();
     signedIn = state.status === 'signed-in';
     view = signedIn ? await writeBot('saycraft-view', {}) : null;
-    $('#devices').hidden = save.hidden = true;
+    save.hidden = true;
     if (!view) return;
     options('provider', view.providers.map(p => ({ id: p.key, label: p.key })), view.selected.provider);
     models(view.selected.model);
@@ -104,8 +129,10 @@ function mount(root, signal) {
     const bind = pairCode !== undefined;
     await writeBot(bind ? 'saycraft-bind' : 'saycraft-save', { agentId: view.agentId, settings: settings(), code: pairCode });
     await load();
-    message(bind ? t('✓ Device paired. You can start chatting on your badge now.', '✓ 设备绑定成功，可以在徽章上开始聊天造物了。')
-      : t('✓ Settings saved.', '✓ 设置已保存。'));
+    if (bind) {
+      if (!view?.devices.length) throw new Error(t('Waiting for device confirmation.', '等待设备确认。'));
+      $('#success').showModal();
+    } else message(t('✓ Settings saved.', '✓ 设置已保存。'));
     if (root.host.isConnected) window.scrollTo(0, 0);
   }
   $('#lang').onclick = () => {
@@ -127,11 +154,6 @@ function mount(root, signal) {
       if (target.protocol !== 'https:' || target.username || target.password) throw new Error('Invalid authorization page.');
       if (!signal.aborted) location.assign(target.href);
     });
-    if (view.devices.length && $('#devices').hidden) {
-      $('#devices').hidden = false;
-      render();
-      return;
-    }
     code.value = '';
     code.oninput();
     dialog.showModal();
@@ -144,6 +166,8 @@ function mount(root, signal) {
     });
     submit.disabled = code.value.length !== 6;
   };
+  $('#done').onclick = () => $('#success').close();
+  $('#success').onclick = event => { if (event.target === $('#success')) $('#success').close(); };
   $('#close').onclick = () => dialog.close();
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
   $('form').onsubmit = event => {

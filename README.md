@@ -6,6 +6,8 @@
 
 打开 [SayCraft 设备绑定](https://sugarat.ai/#/pair)，使用 Sugarat 账号登录，输入徽章显示的六位配对码。登录回跳只保留页面地址。服务端从海外 Agent Link 读取个人智能体、类型和能力目录。首次绑定或保存设置时创建名为 saycraft 的个人智能体，复用已有的同名智能体。语言选项来自类型属性，模型和音色来自能力目录。绑定前需向所选提供商开放 `saycraft-pocketjs-v30` 技能。
 
+设备列表中的“解除绑定”经确认后从账号注销所选徽章，保留智能体。徽章联网后重新认证，收到密钥撤销响应时重新申请配对码。
+
 网页角色使用固件的倾听和说话帧。更新角色时在官网根目录运行 `python3 scripts/export-saycraft.py /path/to/ThinkReady`，需要 C 编译器和 Pillow。运行 `node --test tests/saycraft.mjs tests/platform-account.mjs` 验证登录回跳和绑定请求。
 
 ## 历史更新

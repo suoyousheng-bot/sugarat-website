@@ -88,6 +88,16 @@ function configuration(type, catalog, agent, changes) {
 }
 
 export async function saycraft(call, input) {
+  if (input.action === 'saycraft-unpair') {
+    if (!validId(input.agentId) || !validId(input.deviceId) || input.confirm !== true) fail('Confirm the device to remove.');
+    const owner = await findAgent(call);
+    const device = owner?.devices?.find(row => row.id === input.deviceId);
+    if (owner?.id !== input.agentId || !device || device.enterprise_id || device.is_my_device === false ||
+        (device.device_name || 'Sugarat') !== input.name) stale();
+    // Removing only the agent leaves the badge claimed and unable to obtain another code.
+    await call('/api/devices/' + device.id, 'DELETE');
+    return { removed: device.id };
+  }
   const bind = input.action === 'saycraft-bind';
   const write = bind || input.action === 'saycraft-save';
   if (bind && (typeof input.code !== 'string' || !/^\d{6}$/.test(input.code))) fail('Enter the six digits on your badge.');
@@ -97,7 +107,7 @@ export async function saycraft(call, input) {
   if (!validId(type?.id)) fail('No unique SayCraft agent type. Check Agent Link.');
   const catalog = await call('/api/agents/types/' + type.id + '/capability-catalog' + (agent ? '?agent_id=' + agent.id : ''));
   const config = configuration(type, catalog, agent, write ? input.settings : null);
-  if (!write) return { ...config.view, agentId: agent?.id ?? null, devices: (agent?.devices || []).map(d => ({ name: d.device_name || 'Sugarat', online: d.online_status === 'online' })) };
+  if (!write) return { ...config.view, agentId: agent?.id ?? null, devices: (agent?.devices || []).map(d => ({ id: d.id, name: d.device_name || 'Sugarat', online: d.online_status === 'online' })) };
   if (!config.skill) fail('The SayCraft PocketJS v30 skill is unavailable for this provider. Check Agent Link.');
   let id = agent?.id;
   if (agent) {

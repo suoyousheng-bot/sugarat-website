@@ -25,10 +25,14 @@ async function fixture(withSkill = true) {
     assert.equal(init.headers['X-Token'], 'private');
     const reply = data => Response.json({ code: 0, data });
     if (init.method !== 'GET') {
-      const body = JSON.parse(init.body);
+      const body = init.body ? JSON.parse(init.body) : null;
       writes.push([pathname, body]);
+      if (init.method === 'DELETE' && pathname === '/api/devices/33') {
+        agent.devices = [];
+        return reply(null);
+      }
       if (pathname === '/api/devices/bind-by-code') {
-        agent.devices = [{ device_name: 'Badge', online_status: 'online', device_key: 'private' }];
+        agent.devices = [{ id: 33, device_name: 'Badge', online_status: 'online', device_key: 'private' }];
         return reply({ device_key: 'private' });
       }
       agent = { ...agent, ...body, id: 7, prompt: 'private' };
@@ -65,7 +69,7 @@ test('pairing creates only on confirmation, selects creation skill, preserves le
   assert.deepEqual(writes[1], ['/api/devices/bind-by-code', { code: '012345', agent_id: 7 }]);
   assert.equal((await send('bind', bind)).status, 409);
   const loaded = (await send('view')).data;
-  assert.deepEqual(loaded.devices, [{ name: 'Badge', online: true }]);
+  assert.deepEqual(loaded.devices, [{ id: 33, name: 'Badge', online: true }]);
   assert.deepEqual(loaded.selected, settings);
   assert.equal((await send('save', { agentId: 7, settings: { ...settings, voice: 'bright' } })).status, 200);
   assert.equal(writes[2][1].prompt, 'private');
@@ -85,4 +89,21 @@ test('rejects changed accounts, invalid catalog selections, missing skills and m
     if (!enabled) assert.equal((await send('bind', bind)).status, 422);
     assert.equal(writes.length, 0);
   }
+});
+
+test('unpair requires explicit confirmation and current membership, then removes only that badge', async () => {
+  const { send, writes } = await fixture();
+  const settings = (await send('view')).data.selected;
+  await send('bind', { agentId: null, code: '012345', settings });
+  const req = { agentId: 7, deviceId: 33, name: 'Badge', confirm: true };
+  for (const invalid of [{ confirm: false }, { deviceId: 34 }, { name: 'Other' }, { agentId: 8 }]) {
+    assert.ok((await send('unpair', { ...req, ...invalid })).status >= 400);
+  }
+  assert.equal(writes.length, 2);
+  assert.equal((await send('unpair', req)).status, 200);
+  assert.deepEqual(writes[2], ['/api/devices/33', null]);
+  const view = (await send('view')).data;
+  assert.deepEqual(view.devices, []);
+  assert.equal(view.agentId, 7);
+  assert.equal((await send('unpair', req)).status, 409);
 });
